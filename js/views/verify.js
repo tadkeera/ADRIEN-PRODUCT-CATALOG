@@ -95,8 +95,9 @@ export function bindVerify() {
   });
 
   document.getElementById('npn-search-link')?.addEventListener('click', () => openSearch());
+  // Opens the scan sheet: camera + manual entry in one popup, and the official
+  // Health Canada record opens by itself once a code is read.
   document.getElementById('npn-ocr-link')?.addEventListener('click', () => {
-    document.getElementById('scanner')?.scrollIntoView({ behavior: 'smooth' });
-    document.querySelector('[data-scan-tab="ocr"]')?.click();
+    import('../modules/scan-sheet.js').then((m) => m.openScanSheet());
   });
 }

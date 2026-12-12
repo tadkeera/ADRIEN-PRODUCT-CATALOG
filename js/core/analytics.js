@@ -26,6 +26,7 @@ export const EVENT_TYPES = {
   CONTACT_SAVE: 'contact_save',
   CAMERA_BLOCKED: 'camera_blocked',
   OCR_SCAN: 'ocr_scan',
+  SCAN_RESULT: 'scan_result',
 };
 
 function baseEvent(eventType, payload = {}) {

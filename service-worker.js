@@ -12,7 +12,7 @@
        load, so a previously used device can scan without a connection.
    ========================================================================= */
 
-const VERSION = 'v1.1.0';  // Phase 4: scanner + OCR fixes
+const VERSION = 'v1.2.0';  // scan sheet: QR + barcode + auto Health Canada record
 const SHELL_CACHE = `ag-shell-${VERSION}`;
 const LIB_CACHE = `ag-libs-${VERSION}`;
 const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
@@ -37,6 +37,7 @@ const SHELL_ASSETS = [
   './js/data/store.js',
   './js/modules/health-canada.js',
   './js/modules/scanner.js',
+  './js/modules/scan-sheet.js',
   './js/modules/whatsapp.js',
   './js/modules/vcard.js',
   './js/modules/product-modal.js',
