@@ -205,3 +205,52 @@ Admin PIN        accepted          ✅
 | تحديث `VERSION` في `service-worker.js` | عند أي تغيير في الملفات |
 
 تغيير `VERSION` هو ما يجبر المتصفح على إنزال النسخة الجديدة بدل الاحتفاظ بالقديمة.
+
+---
+
+## 10 · النشر على Vercel (منفَّذ فعلاً)
+
+التطبيق منشور ويعمل الآن على:
+
+```
+https://adrien-gagnon-yemen.vercel.app
+```
+
+| البند | القيمة |
+|---|---|
+| المشروع | `adrien-gagnon-yemen` |
+| الحساب | `tadkeeras-projects` |
+| النوع | موقع ثابت (بلا بناء) |
+| صفحة فحص الكاميرا | `…/tools/scanner-test.html` |
+| الربط بـ GitHub | ✅ `tadkeera/ADRIEN-PRODUCT-CATALOG` |
+
+### ماذا يفعل `vercel.json`
+
+| القاعدة | السبب |
+|---|---|
+| `max-age=0, must-revalidate` لـ `index.html` و`service-worker.js` و`js/` و`css/` | حتى لا يبقى المتصفح على نسخة قديمة بعد أي تحديث |
+| `max-age=604800` لـ `assets/` و`vendor/` | صور ومكتبات لا تتغير كثيراً |
+| `immutable` لـ `fonts/` | لا تتغير أبداً |
+| `Permissions-Policy: camera=(self)` | يسمح بالكاميرا لهذا النطاق فقط |
+| `X-Content-Type-Options: nosniff` | يمنع تفسير ملف بنوع خاطئ |
+| `cleanUrls` | روابط بلا `.html` |
+
+### التحديث بعد اليوم
+
+بما أن GitHub مربوط بالمشروع، **كل `git push` على `main` يُنشر تلقائياً**.
+إن رفعت `VERSION` في `service-worker.js` مع كل تعديل، تصل النسخة الجديدة للمندوبين.
+
+### إعادة النشر يدوياً
+
+```bash
+npx vercel --prod          # بعد تسجيل الدخول، من مجلد المشروع
+```
+
+### تحقق سريع على الرابط الحقيقي
+
+| # | المتوقع |
+|---|---|
+| 1 | الدليل يفتح ويظهر الشعار والمنتجات |
+| 2 | `…/tools/scanner-test.html` → HTTPS = yes |
+| 3 | الكاميرا تفتح والباركود يُقرأ على الهاتف |
+| 4 | وضع الطيران → التطبيق يفتح بـ 11 منتجاً من الـ cache |
