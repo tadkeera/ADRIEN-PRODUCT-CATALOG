@@ -383,17 +383,18 @@ export function productByNpn(npn) {
 }
 
 export function productByBarcode(code) {
-  const clean = String(code || '').replace(/\D/g, '');
-  if (!clean) return null;
+  const query = String(code || '').replace(/\D/g, '');
+  if (!query) return null;
+
+  // Normalise both sides so 12-digit UPC-A and 13-digit EAN-13 compare equal.
+  const to13 = (v) => (v.length === 12 ? `0${v}` : v);
+  const target = to13(query);
+
   return (
-    state.products.find((p) => String(p.barcode || '').replace(/\D/g, '') === clean) ||
-    // EAN-13 ↔ UPC-A equivalence: 0 + 12-digit UPC equals the 13-digit code.
     state.products.find((p) => {
-      const b = String(p.barcode || '').replace(/\D/g, '');
-      if (!b) return false;
-      return b === `0${clean}` || clean === `0${b}`;
-    }) ||
-    null
+      const stored = String(p.barcode || '').replace(/\D/g, '');
+      return stored && to13(stored) === target;
+    }) || null
   );
 }
 

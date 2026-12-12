@@ -12,7 +12,7 @@
        load, so a previously used device can scan without a connection.
    ========================================================================= */
 
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';  // Phase 4: scanner + OCR fixes
 const SHELL_CACHE = `ag-shell-${VERSION}`;
 const LIB_CACHE = `ag-libs-${VERSION}`;
 const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
@@ -20,6 +20,7 @@ const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './tools/scanner-test.html',
   './css/styles.css',
   './js/main.js',
   './js/config.js',

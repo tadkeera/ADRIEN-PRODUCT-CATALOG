@@ -17,6 +17,7 @@ import { validateNpn, openOfficial } from './health-canada.js';
 import { productByNpn, productByBarcode } from '../data/store.js';
 import { toast, openModal } from '../core/ui.js';
 import { track, EVENT_TYPES } from '../core/analytics.js';
+import { state } from '../core/store.js';
 
 const CDN = {
   html5Qrcode: 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
@@ -122,15 +123,18 @@ async function startBarcode() {
     await loadScript(CDN.html5Qrcode);
     if (!window.Html5Qrcode) throw new Error('Html5Qrcode unavailable');
 
-    vp.innerHTML = '';
-    const reader = el('div', { id: 'barcode-reader', style: 'position:absolute;inset:0' });
+    // Keep the live <video> preview untouched: html5-qrcode clears its host.
+    const reader = el('div', { id: 'barcode-reader', style: 'position:absolute;inset:0;z-index:2;width:100%;height:100%' });
     vp.append(reader);
 
     html5Qr = new window.Html5Qrcode('barcode-reader', { formatsToSupport: undefined, verbose: false });
 
     await html5Qr.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 260, height: 180 }, aspectRatio: 1.333 },
+      // No qrbox and no aspectRatio: both make the library crop the incoming
+      // frame, which cuts the barcode guard bars on wide sensors and produces
+      // zero decodes. Scan the full frame; the golden guide is CSS only.
+      { fps: 10 },
       (decodedText) => onBarcode(decodedText),
       () => { /* per-frame misses are normal */ },
     );
@@ -157,6 +161,17 @@ async function stopBarcode() {
   }
   html5Qr = null;
   barcodeRunning = false;
+
+  // Belt and braces: html5-qrcode does not always end the MediaStreamTrack when
+  // the read succeeds, and a live track keeps the camera light on. Stop them.
+  document.querySelectorAll('#barcode-viewport video').forEach((v) => {
+    const stream = v.srcObject;
+    if (stream && typeof stream.getTracks === 'function') {
+      stream.getTracks().forEach((t) => { try { t.stop(); } catch { /* already ended */ } });
+    }
+    v.srcObject = null;
+    v.remove();
+  });
   if (startBtn) { startBtn.hidden = false; startBtn.disabled = false; }
   if (stopBtn) stopBtn.hidden = true;
   if (torchBtn) torchBtn.hidden = true;
@@ -294,9 +309,11 @@ async function ensureOcrWorker() {
     },
   });
 
+  // PSM 6 (uniform block) rather than 7 (single line): the guide often spans
+  // a second line of label text, and PSM 7 returns nothing in that case.
   await ocrWorker.setParameters({
     tessedit_char_whitelist: '0123456789',
-    tessedit_pageseg_mode: '7', // single line
+    tessedit_pageseg_mode: '6',
   });
   if (progress) progress.hidden = true;
   return ocrWorker;
@@ -327,7 +344,34 @@ function cropNpnZone(video) {
     d[i] = d[i + 1] = d[i + 2] = boosted;
   }
   ctx.putImageData(img, 0, 0);
-  return canvas;
+
+  // Tesseract needs roughly 30px of glyph height to be reliable; the guide band
+  // is often shorter than that on a phone, so scale 2x before recognition.
+  const up = document.createElement('canvas');
+  up.width = sw * 2;
+  up.height = sh * 2;
+  const upCtx = up.getContext('2d');
+  upCtx.imageSmoothingEnabled = true;
+  upCtx.imageSmoothingQuality = 'high';
+  upCtx.drawImage(canvas, 0, 0, up.width, up.height);
+  return up;
+}
+
+/**
+ * Recognise an 8-digit NPN from a prepared canvas.
+ * Exported so the acceptance tests exercise the same code the UI runs.
+ */
+export async function recognizeNpn(canvas) {
+  const worker = await ensureOcrWorker();
+  const { data } = await worker.recognize(canvas);
+  const digits = String(data.text || '').replace(/\D/g, '');
+  const exact = digits.match(/(\d{8})/);
+  return {
+    raw: digits,
+    candidate: exact ? exact[1] : (digits.length >= 8 ? digits.slice(0, 8) : ''),
+    confidence: Math.round(data.confidence || 0),
+    text: String(data.text || '').trim(),
+  };
 }
 
 async function captureAndRead() {
@@ -343,13 +387,9 @@ async function captureAndRead() {
     if (!canvas) return;
     if (resultBox) { resultBox.classList.add('empty'); resultBox.textContent = t('scanner.ocrProgress'); }
 
-    const worker = await ensureOcrWorker();
-    const { data } = await worker.recognize(canvas);
-    const rawDigits = String(data.text || '').replace(/\D/g, '');
-
-    // Prefer an exact 8-digit run inside the OCR text.
-    const match = rawDigits.match(/(\d{8})/) || rawDigits.match(/(.{8})/);
-    const candidate = match ? match[1] : rawDigits.slice(0, 8);
+    const result = await recognizeNpn(canvas);
+    const rawDigits = result.raw;
+    const candidate = result.candidate;
 
     if (resultBox) {
       resultBox.classList.remove('empty');
@@ -433,7 +473,7 @@ function showNotFound({ code, kind }) {
         el('div', { text: kind === 'barcode'
           ? `${t('scanner.barcodeNone')} (${code})`
           : `${t('hero.npnNotFoundLocal')} (${code})` })),
-      el('p', { style: 'font-size:12px;color:var(--muted)' , text: state.langHint || t('modal.govNote') }),
+      el('p', { style: 'font-size:12px;color:var(--muted)', text: t('modal.govNote') }),
     ],
     foot: [el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => import('../core/ui.js').then((m) => m.closeModal()) }, t('common.close'))],
   });

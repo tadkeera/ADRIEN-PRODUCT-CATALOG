@@ -22,13 +22,27 @@ const DOC_META = {
   halal: { labelKey: 'modal.halal', icon: 'badge-check' },
 };
 
-const isPendingValue = (v) =>
-  !v || /not yet provided|pending|not provided|documentation required|not uploaded|^$/i.test(String(v).trim()) ||
-  /لم يُقدَّم|قيد الانتظار|غير متوفر|بانتظار|غير مرفوع/i.test(String(v));
+const PENDING_TEXT = /not yet provided|pending|not provided|documentation required|not uploaded|^$/i;
+const PENDING_AR = /لم يُقدَّم|قيد الانتظار|غير متوفر|بانتظار|غير مرفوع/i;
+
+const isPendingValue = (v) => !v || PENDING_TEXT.test(String(v).trim()) || PENDING_AR.test(String(v));
+
+/**
+ * Pending placeholders are stored in English in the data layer. Showing the raw
+ * string inside an Arabic interface is a defect, so map each known sentinel to
+ * the localised phrasing and keep anything else untouched.
+ */
+export function pendingLabel(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return t('common.notProvided');
+  if (/documentation/i.test(raw)) return t('common.pendingDoc');
+  if (/pending|verification/i.test(raw)) return t('common.pending');
+  return isPendingValue(raw) ? t('common.notProvided') : raw;
+}
 
 /** A table cell that visually marks unverified values. */
 function valueCell(value) {
-  if (isPendingValue(value)) return el('td', { class: 'pending-value', text: value || t('common.notProvided') });
+  if (isPendingValue(value)) return el('td', { class: 'pending-value', text: pendingLabel(value) });
   return el('td', { text: value });
 }
 
@@ -128,7 +142,7 @@ export function openProduct(product, { persona = state.persona, trigger = 'catal
           : 'Documented physician notes have not been uploaded yet. Approved clinical studies must be attached before any therapeutic claim is shown.' }),
     el('div', { style: 'margin-top:10px;font-size:12px;color:var(--muted)' },
       el('strong', { text: `${t('modal.evidence')}: ` }),
-      el('span', { text: product.clinicalEvidence || t('common.pending') }),
+      el('span', { text: pendingLabel(product.clinicalEvidence) }),
     ),
   ];
 

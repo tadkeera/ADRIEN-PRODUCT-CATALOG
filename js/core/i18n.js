@@ -230,7 +230,8 @@ export const I18N = {
     },
     common: {
       close: 'Close', yes: 'Yes', no: 'No', save: 'Save', product: 'Product', all: 'All',
-      pending: 'Pending', notProvided: 'Not yet provided', required: 'Required',
+      pending: 'Pending verification', notProvided: 'Not yet provided',
+      pendingDoc: 'Pending official documentation', required: 'Required',
       cancel: 'Cancel', delete: 'Delete', edit: 'Edit', back: 'Back', of: 'of',
       offlineNote: 'Offline — showing data stored on this device.',
     },
@@ -460,7 +461,8 @@ export const I18N = {
     },
     common: {
       close: 'إغلاق', yes: 'نعم', no: 'لا', save: 'حفظ', product: 'المنتج', all: 'الكل',
-      pending: 'قيد الانتظار', notProvided: 'لم يُقدَّم بعد', required: 'مطلوب',
+      pending: 'بانتظار التحقق', notProvided: 'لم يُقدَّم بعد',
+      pendingDoc: 'بانتظار الوثيقة الرسمية', required: 'مطلوب',
       cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', back: 'رجوع', of: 'من',
       offlineNote: 'غير متصل — تُعرض البيانات المخزّنة على هذا الجهاز.',
     },
