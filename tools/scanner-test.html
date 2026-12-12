@@ -90,6 +90,15 @@ const $ = (s) => document.querySelector(s);
 const logEl = $('#log');
 const log = (m) => { logEl.textContent += `\n${new Date().toLocaleTimeString()}  ${m}`; logEl.scrollTop = logEl.scrollHeight; };
 
+/* ---- service worker: needed for scanning with no connection ---- */
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('../service-worker.js', { scope: '../' })
+    .then(() => log('service worker registered — the scanner library is cached for offline use'))
+    .catch((e) => log(`service worker unavailable: ${e.message}`));
+} else {
+  log('service worker skipped: page is not a secure context');
+}
+
 /* ---------------- environment ---------------- */
 const secure = window.isSecureContext;
 const hasApi = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -154,10 +163,17 @@ $('#scan-barcode').onclick = async () => {
   if (!window.Html5Qrcode) {
     log('loading html5-qrcode from CDN…');
     await new Promise((res, rej) => {
+      // local vendored copy first, CDN only as a fallback
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
-      s.onload = res; s.onerror = rej; document.head.append(s);
-    }).catch(() => log('CDN load failed — needs internet once'));
+      s.src = '../vendor/html5-qrcode.min.js';
+      s.onload = res;
+      s.onerror = () => {
+        const c = document.createElement('script');
+        c.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        c.onload = res; c.onerror = rej; document.head.append(c);
+      };
+      document.head.append(s);
+    }).catch(() => log('scanner library unavailable'));
   }
   // html5-qrcode opens its own stream, so release ours first: a second
   // concurrent getUserMedia() on the same device is refused by mobile browsers.

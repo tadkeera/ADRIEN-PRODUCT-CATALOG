@@ -21,6 +21,7 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './tools/scanner-test.html',
+  './vendor/html5-qrcode.min.js',
   './css/styles.css',
   './js/main.js',
   './js/config.js',

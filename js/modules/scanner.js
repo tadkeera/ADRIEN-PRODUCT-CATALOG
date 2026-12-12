@@ -20,6 +20,9 @@ import { track, EVENT_TYPES } from '../core/analytics.js';
 import { state } from '../core/store.js';
 
 const CDN = {
+  // Vendored copy first: barcode scanning must work with no connection at all.
+  // The CDN is only a fallback if the local file is missing.
+  html5QrcodeLocal: './vendor/html5-qrcode.min.js',
   html5Qrcode: 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
   tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js',
   tesseractWorker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
@@ -120,7 +123,10 @@ async function startBarcode() {
 
   try {
     startBtn.disabled = true;
-    await loadScript(CDN.html5Qrcode);
+    try {
+      await loadScript(CDN.html5QrcodeLocal);
+    } catch { /* fall through to the CDN copy */ }
+    if (!window.Html5Qrcode) await loadScript(CDN.html5Qrcode);
     if (!window.Html5Qrcode) throw new Error('Html5Qrcode unavailable');
 
     // Keep the live <video> preview untouched: html5-qrcode clears its host.
