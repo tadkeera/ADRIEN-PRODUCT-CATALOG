@@ -187,20 +187,42 @@ export function validateTeamMember(raw, { source = 'cloud' } = {}) {
     supervisorId: String(raw.supervisorId || '').trim(),
     active: raw.active === undefined || raw.active === '' ? true : truthy(raw.active),
     isSupervisor: truthy(raw.isSupervisor) || /^SUP/i.test(repId),
+    updatedAt: String(raw.updatedAt || new Date().toISOString()),
     _source: source,
   };
 }
 
-/** Collapse duplicates: newest updatedAt wins, cloud beats local on a tie. */
+/**
+ * Collapse duplicates deterministically.
+ *
+ * Priority (highest first):
+ *   local-edit  — an administrator edited this record on this device
+ *   cloud       — an authoritative row from the Google Sheet
+ *   cache       — the last cloud snapshot we managed to fetch
+ *   embedded    — the compiled-in fallback (always present, never newest)
+ *
+ * Within the same priority, the record with the newer `updatedAt` wins.
+ * `_source` is implicit for the embedded defaults, so they rank lowest by
+ * definition — this is what stops a stale fallback from hiding live data.
+ */
+const SOURCE_RANK = { 'local-edit': 3, cloud: 2, cache: 1, embedded: 0 };
+
+function rank(record) {
+  return SOURCE_RANK[record?._source] ?? SOURCE_RANK.embedded;
+}
+
 function dedupe(records, key = 'id') {
   const map = new Map();
   records.forEach((r) => {
     if (!r) return;
     const existing = map.get(r[key]);
     if (!existing) { map.set(r[key], r); return; }
+    const rankDelta = rank(r) - rank(existing);
+    if (rankDelta > 0) { map.set(r[key], r); return; }
+    if (rankDelta < 0) return;
     const a = Date.parse(existing.updatedAt || 0) || 0;
     const b = Date.parse(r.updatedAt || 0) || 0;
-    if (b > a || (b === a && r._source === 'cloud')) map.set(r[key], r);
+    if (b >= a) map.set(r[key], r);
   });
   return [...map.values()];
 }

@@ -47,6 +47,61 @@ async function pushToCloud(action, payload) {
   }
 }
 
+/**
+ * Probe every configured endpoint and report exactly what came back.
+ * Deliberately specific: "HTTP 404", "HTML not CSV", "admin PIN rejected" —
+ * so a non-technical administrator can fix it without the console.
+ */
+async function testConnections() {
+  const { productsCsv, teamCsv, gasApi } = Settings.all().endpoints;
+  const out = [];
+
+  const probeCsv = async (label, url) => {
+    if (!url) return out.push({ label, ok: null, msg: 'not set' });
+    try {
+      const res = await fetch(url, { redirect: 'follow', cache: 'no-store' });
+      if (!res.ok) return out.push({ label, ok: false, msg: `HTTP ${res.status}` });
+      const text = await res.text();
+      if (/^\s*</.test(text)) return out.push({ label, ok: false, msg: 'HTML received, not CSV — use Publish to web' });
+      const lines = text.trim().split(/\r?\n/).length - 1;
+      if (lines <= 0) return out.push({ label, ok: false, msg: 'CSV has a header but no rows' });
+      return out.push({ label, ok: true, msg: `${lines} row(s)` });
+    } catch (err) {
+      return out.push({ label, ok: false, msg: String(err.message || err).slice(0, 60) });
+    }
+  };
+
+  await probeCsv(t('portal.productsCsv'), productsCsv);
+  await probeCsv(t('portal.teamCsv'), teamCsv);
+
+  if (!gasApi) {
+    out.push({ label: t('portal.gasApi'), ok: null, msg: 'not set' });
+  } else {
+    try {
+      const res = await fetch(`${gasApi}${gasApi.includes('?') ? '&' : '?'}action=ping`, { redirect: 'follow' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) out.push({ label: t('portal.gasApi'), ok: false, msg: `HTTP ${res.status}` });
+      else if (!data.ok) out.push({ label: t('portal.gasApi'), ok: false, msg: data.error || 'rejected' });
+      else out.push({ label: t('portal.gasApi'), ok: true, msg: data.service || 'reachable' });
+    } catch (err) {
+      out.push({ label: t('portal.gasApi'), ok: false, msg: String(err.message || err).slice(0, 60) });
+    }
+
+    if (adminToken) {
+      const auth = await pushToCloud('auth.check', {});
+      out.push({
+        label: 'Admin PIN',
+        ok: auth.ok,
+        msg: auth.ok ? (state.lang === 'ar' ? 'مقبول من الخادم' : 'accepted by server')
+                     : (auth.reason === 'no-admin-token' ? 'not entered' : auth.reason),
+      });
+    } else {
+      out.push({ label: 'Admin PIN', ok: null, msg: state.lang === 'ar' ? 'لم يُدخل بعد' : 'not entered yet' });
+    }
+  }
+  return out;
+}
+
 export function renderSettingsTab(container) {
   const rerender = () => { container.innerHTML = ''; renderSettingsTab(container); refreshIcons(container); };
   const cfg = Settings.all();
@@ -72,6 +127,7 @@ export function renderSettingsTab(container) {
       srcField('gasApi', t('portal.gasApi'), 'https://script.google.com/macros/s/AKfy…/exec'),
       field({ label: t('portal.baseUrl'), input: baseUrlInput, full: true, hint: state.lang === 'ar' ? 'يُستخدم لتوليد روابط QR. اتركه فارغاً للكشف التلقائي.' : 'Used when generating QR links. Leave empty for auto-detection.' }),
     ),
+    el('div', { id: 'conn-test', hidden: true, style: 'margin-top:12px;border-top:1px solid var(--border);padding-top:12px' }),
     el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:14px' },
       el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => {
         const { productsCsv, teamCsv, gasApi } = { productsCsv: srcInputs.productsCsv.value.trim(), teamCsv: srcInputs.teamCsv.value.trim(), gasApi: srcInputs.gasApi.value.trim() };
@@ -88,6 +144,28 @@ export function renderSettingsTab(container) {
         toast(res.ok ? t('sync.cloudSynced') : (res.reason === 'not-configured' ? t('sync.notConfigured') : t('sync.failed')), { type: res.ok ? 'ok' : 'err' });
         rerender();
       } }, el('i', { 'data-lucide': 'refresh-cw' }), el('span', { text: t('portal.syncNow') })),
+      el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: async () => {
+        const box = document.getElementById('conn-test');
+        if (box) {
+          box.innerHTML = '';
+          box.hidden = false;
+          box.append(el('div', { style: 'font-size:12px;color:var(--muted)', text: state.lang === 'ar' ? 'جارٍ الفحص…' : 'Probing…' }));
+        }
+        const rows = await testConnections();
+        if (!box) return;
+        box.innerHTML = '';
+        rows.forEach((r) => {
+          const color = r.ok === null ? 'var(--muted)' : r.ok ? 'var(--ok)' : 'var(--danger)';
+          const icon = r.ok === null ? 'minus-circle' : r.ok ? 'check-circle' : 'x-circle';
+          box.append(el('div', { style: 'display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0' },
+            el('i', { 'data-lucide': icon, style: `color:${color};width:14px;height:14px;flex-shrink:0` }),
+            el('strong', { style: 'min-width:120px', text: r.label }),
+            el('span', { style: `color:${color}`, text: r.msg }),
+          ));
+        });
+        refreshIcons(box);
+      } },
+        el('i', { 'data-lucide': 'activity' }), el('span', { text: state.lang === 'ar' ? 'فحص الاتصال' : 'Test connection' })),
       el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => {
         if (!confirm(state.lang === 'ar' ? 'إزالة كل التخصيصات المحلية؟' : 'Remove all local overrides?')) return;
         Settings.reset();
