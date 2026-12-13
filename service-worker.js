@@ -12,7 +12,7 @@
        load, so a previously used device can scan without a connection.
    ========================================================================= */
 
-const VERSION = 'v2.3.2';  // v2.0 phase 4.3: Drive folder preset, setup readiness checklist
+const VERSION = 'v2.4.0';  // v2.0 phase 4.5: Drive image links, main-shot fixes
 const SHELL_CACHE = `ag-shell-${VERSION}`;
 const LIB_CACHE = `ag-libs-${VERSION}`;
 const RUNTIME_CACHE = `ag-runtime-${VERSION}`;

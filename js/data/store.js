@@ -65,6 +65,12 @@ export function safeUrl(raw) {
     if (!['http:', 'https:'].includes(u.protocol)) return '';
     return u.toString();
   } catch {
+    // Relative asset paths are not absolute URLs, and `new URL()` throws on
+    // them. They are the app's own bundled files, so an explicit allow-list is
+    // safe: anything with a scheme (javascript:, data:, //host) is still
+    // rejected before we get here.
+    const value = String(raw).trim();
+    if (/^\.?\/?assets\/[A-Za-z0-9._\/-]+$/.test(value) && !value.includes('..')) return value;
     return '';
   }
 }

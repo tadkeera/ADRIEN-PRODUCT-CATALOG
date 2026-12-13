@@ -386,15 +386,22 @@ export function openProductEditor(product = null, opts = {}) {
           if (!prepared.ok) { toast(prepared.reason, { type: 'err' }); continue; }
           if (Settings.get('endpoints.gasApi') && adminToken) {
             const up = await uploadToDrive({ dataUrl: prepared.dataUrl, name: file.name, mimeType: 'image/jpeg', folder: 'products/images' });
-            if (up.ok) { gallery.push(up.url); toast(L() ? 'تم الرفع إلى Google Drive.' : 'Uploaded to Google Drive.', { type: 'ok' }); }
-            else { gallery.push(prepared.dataUrl); uploadNotes.push(up.note); toast(up.note, { type: 'err' }); }
+            // A freshly uploaded pack shot is the main shot: it goes first, the
+            // previous main moves to second place. Anything else would save a
+            // link that never appears on the card (found in testing).
+            if (up.ok) { gallery.unshift(up.url); toast(L() ? 'تم الرفع إلى Google Drive.' : 'Uploaded to Google Drive.', { type: 'ok' }); }
+            else { gallery.unshift(prepared.dataUrl); uploadNotes.push(up.note); toast(up.note, { type: 'err' }); }
           } else {
-            gallery.push(prepared.dataUrl);
+            gallery.unshift(prepared.dataUrl);
             uploadNotes.push(L()
               ? 'الصورة محفوظة داخل هذا الجهاز فقط — Google Drive غير مُهيَّأ.'
               : 'Image kept on this device only — Google Drive is not configured.');
           }
         }
+        // The tile click opens a hidden <input type=file> outside the normal
+        // form flow, so a dialog opened from a deep-scrolled editor can end up
+        // behind the portal. Bring it back to the top once the files are in.
+        requestAnimationFrame(() => galleryHost.scrollIntoView({ block: 'nearest' }));
         renderGallery();
         refreshIcons(galleryHost);
       });
@@ -409,7 +416,7 @@ export function openProductEditor(product = null, opts = {}) {
     refreshIcons(galleryHost);
   };
 
-  const imageUrlInput = el('input', { type: 'url', name: 'imageUrl', dir: 'ltr', value: draft.imageUrl || '', placeholder: 'https://drive.google.com/…' });
+  const imageUrlInput = el('input', { type: 'url', name: 'imageUrl', dir: 'ltr', value: draft.imageUrl || '', placeholder: 'https://drive.google.com/file/d/…/view' });
   inputs.imageUrl = imageUrlInput;
 
   const images = section(L() ? '٣. الصور والمعرض' : '3. Images & gallery',
@@ -418,7 +425,8 @@ export function openProductEditor(product = null, opts = {}) {
       : 'The first image is the catalogue main shot. Images are compressed on this device before upload; files live in Google Drive and only the link is stored.' }),
     galleryHost,
     el('div', { class: 'form-grid', style: 'margin-top:12px' },
-      field({ label: L() ? 'أو رابط صورة خارجي' : 'Or an external image URL', input: imageUrlInput, hint: L() ? 'http/https فقط.' : 'http/https only.' }),
+      field({ label: L() ? 'أو رابط صورة (Drive أو خارجي)' : 'Or an image link (Drive or external)', input: imageUrlInput,
+        hint: L() ? 'الصق رابط مشاركة Drive بصيغة /file/d/<ID>/view — يُحوَّل تلقائياً إلى صورة مباشرة.' : 'Paste a Drive share link /file/d/<ID>/view — it is converted to a direct image automatically.' }),
     ),
   );
 
@@ -518,6 +526,13 @@ export function openProductEditor(product = null, opts = {}) {
   /* ---------------------------- save ---------------------------- */
 
   async function save() {
+    // A link typed into the URL field must not be silently ignored just because
+    // the product already has images: promote it to the main shot unless it is
+    // already in the gallery. (Found in testing — Save said "saved" but the new
+    // link never reached the record.)
+    const typedImage = driveImageUrl(inputs.imageUrl.value);
+    if (typedImage && !gallery.includes(typedImage)) gallery.unshift(typedImage);
+
     // Sanitise the gallery FIRST: the main image must be the first entry that is
     // actually safe, never a relative path that sanitises to '' and blanks the card.
     const cleanGallery = gallery.map((g) => safeImageUrl(g)).filter(Boolean);
@@ -535,7 +550,7 @@ export function openProductEditor(product = null, opts = {}) {
       composition: inputs.composition.value.trim() || PENDING.composition,
       storageInstructions: inputs.storageInstructions.value.trim() || PENDING.storage,
       clinicalEvidence: inputs.clinicalEvidence.value.trim() || PENDING.evidence,
-      imageUrl: cleanGallery[0] || safeImageUrl(inputs.imageUrl.value),
+      imageUrl: cleanGallery[0] || driveImageUrl(inputs.imageUrl.value),
       gallery: cleanGallery,
       pdfUrl: safeUrl(pdfUrl),
       physicianNotesEn: inputs.physicianNotesEn.value,
@@ -657,6 +672,22 @@ export function openProductEditor(product = null, opts = {}) {
 
   refreshIcons(panel);
   return { panel, close };
+}
+
+/**
+ * A Drive share link (…/file/d/<ID>/view?usp=…) is an HTML page, not an image;
+ * putting it in <img src> shows a broken card. Convert the documented link
+ * shapes to the direct-view endpoint and leave everything else untouched.
+ * This keeps "no Drive endpoint configured" from blocking the owner: they can
+ * still attach an image they already uploaded to Drive.
+ */
+function driveImageUrl(raw) {
+  const safe = safeImageUrl(raw);
+  if (!safe) return '';
+  const id = safe.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/)
+    || safe.match(/drive\.google\.com\/(?:open\?id=|uc\?id=|uc\?export=view&id=)([A-Za-z0-9_-]{10,})/);
+  if (!id) return safe;
+  return `https://drive.google.com/uc?export=view&id=${id[1]}`;
 }
 
 /* ------------------------------------------------------------------ */
