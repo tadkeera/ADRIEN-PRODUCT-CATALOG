@@ -12,7 +12,7 @@
        load, so a previously used device can scan without a connection.
    ========================================================================= */
 
-const VERSION = 'v2.4.0';  // v2.0 phase 4.5: Drive image links, main-shot fixes
+const VERSION = 'v2.5.0';  // v2.0 phase 5: 3D / WebAR studio, GLB + USDZ assets
 const SHELL_CACHE = `ag-shell-${VERSION}`;
 const LIB_CACHE = `ag-libs-${VERSION}`;
 const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
@@ -42,6 +42,8 @@ const SHELL_ASSETS = [
   './js/views/team.js',
   './js/views/site-shell.js',
   './js/views/i18n-dom.js',
+  './js/views/studio.js',
+  './js/data/hotspot-content.js',
   './js/views/portal/analytics-tab.js',
   './js/views/portal/qr.js',
   './js/views/portal/qr-tab.js',
@@ -56,6 +58,11 @@ const SHELL_ASSETS = [
   './vendor/lucide.min.js',
   './vendor/chart.umd.js',
   './vendor/qrcode.min.js',
+  './vendor/model-viewer.min.js',
+  './assets/models/hotspots.json',
+  './assets/models/knee-joint-poster.jpg',
+  './assets/models/gojoint-bottle-poster.jpg',
+  './assets/models/energex-bottle-poster.jpg',
   './fonts/montserrat-latin-wght-normal.woff2',
   './fonts/cairo-arabic-wght-normal.woff2',
   './fonts/cairo-latin-wght-normal.woff2',

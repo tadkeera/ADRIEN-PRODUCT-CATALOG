@@ -39,6 +39,7 @@
     <nav class="nav" id="main-nav" aria-label="Main">
       <a href="#catalog" data-i18n="nav.catalog">الدليل الدوائي</a>
       <a href="#verify" data-i18n="nav.verify">التحقق من NPN</a>
+      <a href="#studio" data-i18n="nav.studio">الاستوديو ثلاثي الأبعاد</a>
       <a href="#team" data-i18n="nav.team">الفريق الميداني</a>
     </nav>
 
@@ -155,6 +156,82 @@
   </div>
 </section>
 
+
+<!-- ======================= 3D / WEBAR STUDIO ======================= -->
+<section class="block block-studio" id="studio">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker" data-i18n="studio.kicker">الوحدة ب · الاستوديو السريري ثلاثي الأبعاد</div>
+        <h2 data-i18n="studio.title">شاهد المنتج والمفصل قبل أن تشرحه</h2>
+        <p data-i18n="studio.lead">نموذج تشريحي توضيحي للركبة، وعبوتان ثلاثيتا الأبعاد. كل نقطة تفاعلية تفتح بطاقة عربية/إنجليزية موثّقة. النموذج للتوضيح العلمي فقط — ليس جهازاً طبياً ولا إثباتاً لفعالية سريرية.</p>
+      </div>
+    </div>
+
+    <div class="studio-shell">
+      <div class="studio-tabs" role="tablist" aria-label="3D studio tabs">
+        <button type="button" class="studio-tab is-active" role="tab" aria-selected="true" data-studio-tab="knee">
+          <i data-lucide="bone"></i><span data-i18n="studio.tabKnee">مفصل الركبة</span>
+        </button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" data-studio-tab="gojoint">
+          <i data-lucide="flask-round"></i><span data-i18n="studio.tabGojoint">GO-JOINTS ٤٥٠ مل</span>
+        </button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" data-studio-tab="energex">
+          <i data-lucide="pill"></i><span data-i18n="studio.tabEnergex">سوبر إنيرجيكس ٦٠ كبسولة</span>
+        </button>
+      </div>
+
+      <div class="studio-stage">
+        <model-viewer id="studio-viewer" class="studio-viewer"
+                      alt="Interactive 3D product model"
+                      camera-controls auto-rotate disable-tap
+                      shadow-intensity="0.85" shadow-softness="0.6"
+                      environment-image="neutral" exposure="1.05"
+                      ar ar-modes="webxr scene-viewer quick-look"
+                      touch-action="pan-y" interaction-prompt="none"
+                      loading="eager" reveal="auto"
+                      poster="assets/models/knee-joint-poster.jpg">
+          <div class="studio-hotspots" id="studio-hotspots" slot="hotspot-container"></div>
+          <button slot="ar-button" class="studio-ar-btn" id="studio-ar-btn" type="button">
+            <i data-lucide="scan-line"></i>
+            <span data-i18n="studio.arButton">اعرضه على مكتبك (AR)</span>
+          </button>
+        </model-viewer>
+
+        <div class="studio-toolbar" role="toolbar" aria-label="3D controls">
+          <button type="button" class="studio-tool" data-studio-action="rotate" aria-pressed="true" title="Auto-rotate">
+            <i data-lucide="rotate-3d"></i><span data-i18n="studio.autoRotate">دوران تلقائي</span>
+          </button>
+          <button type="button" class="studio-tool" data-studio-action="reset" title="Reset camera">
+            <i data-lucide="camera"></i><span data-i18n="studio.reset">إعادة الكاميرا</span>
+          </button>
+          <button type="button" class="studio-tool" data-studio-action="hotspots" aria-pressed="true" title="Hotspots">
+            <i data-lucide="map-pin"></i><span data-i18n="studio.hotspots">النقاط التفاعلية</span>
+          </button>
+          <button type="button" class="studio-tool" data-studio-action="fullscreen" title="Fullscreen">
+            <i data-lucide="maximize"></i><span data-i18n="studio.fullscreen">ملء الشاشة</span>
+          </button>
+        </div>
+
+        <div class="studio-ar-note" id="studio-ar-note" hidden></div>
+      </div>
+
+      <aside class="studio-side">
+        <div class="studio-qr">
+          <h3><i data-lucide="qr-code"></i><span data-i18n="studio.qrTitle">افتحه على هاتفك</span></h3>
+          <div class="studio-qr-holder" id="studio-qr"></div>
+          <p data-i18n="studio.qrHint">امسح الرمز لتفتح نفس المشهد ثلاثي الأبعاد على هاتفك، مع الحفاظ على التبويب والمندوب.</p>
+          <code class="studio-qr-url" id="studio-qr-url" dir="ltr"></code>
+        </div>
+        <div class="studio-card" id="studio-card" aria-live="polite">
+          <div class="studio-card-empty" data-i18n="studio.pickHotspot">اختر نقطة تفاعلية على النموذج لعرض التفاصيل.</div>
+        </div>
+        <p class="studio-disclaimer" data-i18n="studio.disclaimer">النموذج التشريحي توضيحي تعليمي، وليس محاكاة طبية معتمدة. لا تُعرض أي ادعاءات غير موثّقة.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
 <!-- ============================== TEAM ============================= -->
 <section class="block" id="team">
   <div class="wrap">
@@ -185,6 +262,7 @@
           <li><a href="#catalog" data-i18n="nav.catalog">الدليل الدوائي</a></li>
           <li><a href="#verify" data-i18n="nav.verify">التحقق من NPN</a></li>
           <li></li>
+          <li><a href="#studio" data-i18n="nav.studio">الاستوديو ثلاثي الأبعاد</a></li>
           <li><a href="#team" data-i18n="nav.team">الفريق الميداني</a></li>
         </ul>
       </div>
@@ -224,5 +302,6 @@
 <script src="vendor/chart.umd.js"></script>
 <script src="vendor/qrcode.min.js"></script>
 <script type="module" src="js/main.js"></script>
+<script type="module" src="vendor/model-viewer.min.js"></script>
 </body>
 </html>

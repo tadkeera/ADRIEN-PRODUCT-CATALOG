@@ -9,7 +9,7 @@
 
 | العنصر | مطلوب؟ | ملاحظة |
 |---|---|---|
-| استضافة ملفات ثابتة | ✅ | GitHub Pages مجاناً، أو Netlify/Cloudflare Pages |
+| استضافة ملفات ثابتة | ✅ | **Vercel** (المستخدم حالياً) — أو GitHub Pages |
 | HTTPS | ✅ **إلزامي** | بدون HTTPS لا تعمل الكاميرا ولا الـ Service Worker |
 | حساب Google | ✅ للشيت | لتشغيل Apps Script |
 | نطاق خاص | اختياري | النطاق الفرعي للمستضيف يكفي |
@@ -19,7 +19,7 @@
 
 ---
 
-## 2 · النشر على GitHub Pages (الطريقة المجانية)
+## 2 · النشر على GitHub Pages (بديل احتياطي — ليس المسار الحالي)
 
 ```bash
 # 1) من جهازك أو من هذه المساحة
@@ -41,7 +41,7 @@ git push origin main
 | 2 | `…/tools/scanner-test.html` | HTTPS = yes · getUserMedia = available |
 | 3 | أيقونة القفل في المتصفح | اتصال آمن (شهادة صحيحة) |
 
-### بديل أسرع: Netlify Drop
+### ملاحظة: لا نستخدم Netlify (لا ملفات `netlify.toml` ولا `_redirects`)
 
 اسحب مجلد المشروع إلى <https://app.netlify.com/drop> — نشر فوري مع HTTPS.
 
@@ -254,3 +254,37 @@ npx vercel --prod          # بعد تسجيل الدخول، من مجلد ال
 | 2 | `…/tools/scanner-test.html` → HTTPS = yes |
 | 3 | الكاميرا تفتح والباركود يُقرأ على الهاتف |
 | 4 | وضع الطيران → التطبيق يفتح بـ 11 منتجاً من الـ cache |
+
+
+---
+
+## 11 · أصول الاستوديو ثلاثي الأبعاد على Vercel
+
+الملفات التالية تُرفع مع المستودع كما هي، ولا تحتاج أي خطوة بناء:
+
+```
+assets/models/knee-joint.glb          453 KB   model/gltf-binary
+assets/models/gojoint-bottle.glb      544 KB   model/gltf-binary
+assets/models/energex-bottle.glb      762 KB   model/gltf-binary
+assets/models/*.usdz                   1.6 MB  model/vnd.usdz+zip   (AR على آيفون)
+assets/models/hotspots.json             3 KB   application/json
+assets/models/*-poster.jpg             4 × 40 KB  poster
+vendor/model-viewer.min.js            935 KB   (مستضاف محلياً — لا CDN)
+```
+
+`vercel.json` يضبط `Content-Type` الصحيح لـ `.glb` و`.usdz` ونوع `hotspots.json` وكاش
+أسبوع لها، ويُبقي `js/` و`css/` و`service-worker.js` بلا كاش طويل كي يصل التحديث فوراً.
+ملفات `assets/models/*.glb` ليست سرّية ولا تحتاج متغيرات بيئة.
+
+### قائمة تحقق بعد النشر (3D)
+
+| # | افتح | المتوقع |
+|---|---|---|
+| 1 | `…/#studio` | النموذج يظهر ويدور، 5 نقاط على الركبة |
+| 2 | تبويب GO JOINTS | الملصق مقروء والنقاط الثلاث على الملصق |
+| 3 | زر AR على أندرويد (Chrome) | يفتح Scene Viewer ويضع العبوة على سطح |
+| 4 | زر AR على آيفون (Safari) | يفتح AR Quick Look عبر `.usdz` |
+| 5 | جهاز بلا دعم AR | الزر يتحول إلى «كيف أعرضه بالواقع المعزّز» + شرح |
+| 6 | امسح QR بالهاتف | يفتح نفس التبويب ويحفظ `?rep=` |
+| 7 | `?calibrate=true` | لوحة معايرة ونسخ JSON |
+| 8 | وضع الطيران بعد أول زيارة | الاستوديو يعمل (GLB و model-viewer في الكاش) |

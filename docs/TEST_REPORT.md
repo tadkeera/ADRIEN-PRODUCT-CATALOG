@@ -1,6 +1,6 @@
 # تقرير الاختبار الموحَّد — Adrien Gagnon Yemen
 
-**التاريخ:** 2026-12-12 · **الإصدار:** `ae8694f` + تحديثات الوثائق · **الـ Service Worker:** `v1.1.0`
+**التاريخ:** 2026-12-13 · **الإصدار:** `10adab6` + المرحلة 5 (الوحدة ب) · **الـ Service Worker:** `v2.5.0`
 
 كل رقم في هذا التقرير مأخوذ من تشغيل فعلي لسكربتات الاختبار، لا من تقدير.
 الأوامر موجودة أسفل كل جدول ليتمكّن أي شخص من إعادة تشغيلها.
@@ -19,6 +19,7 @@
 | إصلاحات الواجهة | `test_ui_fixes.py` | ✅ **4/4** |
 | جاهزية التسليم | `test_phase5.py` | ✅ **19/19** |
 | المسح دون إنترنت | `test_offline_scan.py` / `test_offline_app_scan.py` | ✅ ناجح |
+| الاستوديو ثلاثي الأبعاد و WebAR | `test_phase5_3d.py` | ✅ **20/20** |
 
 **الإجمالي: 52 نتيجة اختبار صريحة + 4 مجموعات بنيوية.** صفر أخطاء JavaScript غير ملتقطة
 في جميع المسارات المختبرة.
@@ -191,3 +192,44 @@ python3 test_app.py && python3 test_pwa.py && python3 test_security.py \
 
 الكاميرا تحتاج Chromium مع:
 `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=barcode_only.y4m`
+
+---
+
+## 9 · الاستوديو ثلاثي الأبعاد و WebAR (`test_phase5_3d.py`) — 20/20
+
+التشغيل: `python3 test_phase5_3d.py` (يتطلب خادماً على `:8091` من جذر المستودع).
+
+```
+PASS  1. three binary GLB models exist        {'knee-joint': 464312, 'gojoint-bottle': 557148, 'energex-bottle': 779760}
+PASS  2. each GLB is valid glTF 2.0, < 5 MB, with PBR materials
+PASS  3. label textures survive export (textured primitive present)
+PASS  4. knee-joint.glb uses the palette split into 7 material groups
+PASS  5. iOS USDZ companions exist, re-open and are 64-byte aligned
+PASS  6. hotspots.json holds 5 knee + 3 + 3 markers
+PASS  7. every hotspot has a position and a normal
+PASS  8. every hotspot lies on real geometry (raycast back onto the surface)
+PASS  9. studio section with three tabs exists
+PASS 10. toolbar has auto-rotate, reset, hotspots and fullscreen
+PASS 11. AR button is present in both languages
+PASS 12. calibrate mode is implemented behind ?calibrate=true
+PASS 13. QR code keeps tab and rep parameter
+PASS 14. no camera / barcode scanner added to the studio
+PASS 15. service worker bumped (v2.5.0) and pre-caches the 3D shell
+PASS 16. vercel.json serves GLB/USDZ with the right content types
+PASS 17. no Netlify configuration files exist
+PASS 18. vendor library is bundled locally (works offline)
+PASS 19. browser: model-viewer loads the GLB and shows the tab's markers
+PASS 20. browser: QR keeps rep+tab, AR fallback, hotspot cards, tab switching,
+         Arabic RTL and no horizontal scroll at 390px
+```
+
+الاختبار 19–20 يعمل في Chromium حقيقي (Playwright + SwiftShader) وليس بتفتيش نصّي. القيم
+المقاسة: `model-viewer.loaded === true`، عدد النقاط 3 للتبويب النشط و5 للركبة بعد التبديل
+(أي أن نقاط التبويب السابق تُزال فعلياً)، بطاقة النقطة تأخذ الصنف `is-filled`،
+`document.documentElement.dir === 'rtl'` بعد التحويل للعربية، و
+`scrollWidth <= 391` على شاشة 390px.
+
+### حدود هذا الاختبار
+لم يُجرَّب الواقع المعزّز على جهاز حقيقي (لا كاميرا في بيئة الاختبار). ما جُرِّب هو:
+تحميل النموذج، عرض النقاط، فتح البطاقات، تبديل التبويبات، QR، بديل AR عند عدم الدعم،
+RTL، والعرض على 390px.

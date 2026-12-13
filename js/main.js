@@ -12,6 +12,7 @@ import { loadLocalData, syncCloud, productById, productByNpn, resolveRep } from 
 import { bindCatalog, renderCatalog } from './views/catalog.js';
 import { bindVerify } from './views/verify.js';
 import { renderTeam } from './views/team.js';
+import { initStudio } from './views/studio.js';
 import { bindPortal, openPortal } from './views/portal/admin-shell.js';
 import { applySiteShell } from './views/site-shell.js';
 import { track, EVENT_TYPES, flushQueue, queueSize } from './core/analytics.js';
@@ -279,6 +280,7 @@ async function boot() {
   renderTeam();
   applySiteShell();          // announcement bar + maintenance lock, from Settings
   refreshIcons(document);
+  initStudio().catch((err) => console.warn('[studio] init failed', err));
 
   registerServiceWorker();
 

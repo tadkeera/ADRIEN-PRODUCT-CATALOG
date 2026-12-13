@@ -27,6 +27,35 @@ python3 -m http.server 8080
 
 ---
 
+## الاستوديو ثلاثي الأبعاد (Module B)
+
+قسم `#studio` داخل الصفحة نفسها — بلا صفحة منفصلة:
+
+* **ثلاثة نماذج GLB حقيقية** في `assets/models/`: مفصل ركبة تشريحي (`knee-joint.glb`،
+  22 816 مثلثاً، 7 مجموعات مواد) وعبوتا GO JOINTS و Super Energex بنسيج الملصق المقصوص
+  من الصور المقدَّمة فقط. كل ملف < 5 MB ومواد PBR صحيحة.
+* **11 نقطة تفاعلية** معايرة آلياً من هندسة النموذج نفسه، لا إحداثيات مكتوبة يدوياً.
+* **AR**: زر «اعرضه على مكتبك» عبر WebXR / Scene Viewer / Quick Look، مع ملفات USDZ
+  مولّدة بـ `scripts/export-usdz.py` (محاذاة 64 بايت) لآيفون. إن لم يدعم الجهاز AR يتحول
+  الزر إلى دليل مصوّر بدل أن يختفي.
+* **QR** يحفظ التبويب ورمز المندوب `?rep=`، و`?tab=knee|gojoint|energex` يفتح التبويب.
+* **`?calibrate=true`** (أو حرف `C`) يفتح وضع معايرة النقاط مع تصدير JSON — مخفي عن الزائر.
+
+### إعادة توليد الأصول
+
+```bash
+pip install trimesh pygltflib manifold3d rtree pillow
+python3 scripts/generate-models.py      # GLB من الصور والهندسة الإجرائية
+python3 scripts/calibrate-hotspots.py   # يحسب الشبكة ويؤكد ≥5.0 و5 نقاط، يكتب hotspots.json
+python3 scripts/export-usdz.py          # USDZ لآيفون
+python3 scripts/render-preview.py       # poster + برهان المعايرة (بلا GPU)
+```
+
+المحتوى داخل البطاقات في `js/data/hotspot-content.js` ومصدره سجل المنتج أو الملصق أو
+«قيد التحقق» — لا تُضاف ادعاءات سريرية.
+
+---
+
 ## الملفات
 
 ```
