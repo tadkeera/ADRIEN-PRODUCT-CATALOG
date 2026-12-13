@@ -301,7 +301,16 @@ async function boot() {
 
   await handleDeepLinks();
 
-  // 4 — re-render on data or language changes.
+  // 4 — one-time opt-in for Google Drive: *this device only* must be able to
+  // open the shared product folder. Clicking the link is an explicit gesture,
+  // so it is the user who grants the Drive session, not the page.
+  window.addEventListener('drive:auth-requested', () => {
+    const url = Settings.get('endpoints.driveFolderId', '');
+    if (!url) { toast(t('drive.notConfigured'), { type: 'err' }); return; }
+    window.open(url, '_blank', 'noopener');
+  });
+
+  // 5 — re-render on data or language changes.
   window.addEventListener('lang:changed', () => refreshIcons(document));
   window.addEventListener('data:changed', () => {
     loadLocalData();

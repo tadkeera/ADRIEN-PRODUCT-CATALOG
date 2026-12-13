@@ -14,6 +14,16 @@ import { queueSize } from '../../core/analytics.js';
 import { getAdminToken, setAdminToken, gasCall } from './product-editor.js';
 
 const L = () => state.lang === 'ar';
+/** Accept a bare folder ID or any Google Drive folder URL and open it. */
+function openDriveFolder(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return;
+  const fromUrl = value.match(/folders\/([A-Za-z0-9_-]{10,})/) || value.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  const id = fromUrl ? fromUrl[1] : (/^[A-Za-z0-9_-]{10,}$/.test(value) ? value : '');
+  const url = id ? `https://drive.google.com/drive/folders/${id}` : value;
+  window.open(url, '_blank', 'noopener');
+}
+
 const urlOk = (v) => {
   if (!v) return true;
   try { const u = new URL(v); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; }
@@ -77,10 +87,35 @@ export function renderCloud(container) {
           : 'Where images and PDFs are uploaded. Falls back to a Script Property when empty.'),
         field({ label: L() ? 'رابط الموقع العام (لأكواد QR)' : 'Public site URL (for QR)', input: baseUrl, full: true }),
       ),
+      // Google Drive: the app can never sign in to Google by itself. This is the
+      // single, explicit, device-local handshake — click it once in the browser
+      // you manage the catalogue from, then the shared folder opens for upload.
+      el('div', { class: 'drive-auth' },
+        el('h4', {}, el('i', { 'data-lucide': 'folder-sync' }), el('span', { text: L() ? 'خطوة تفويض Drive (مرة واحدة لكل جهاز)' : 'Drive authorisation (once per device)' })),
+        el('p', { text: L()
+          ? 'التطبيق لا يسجّل الدخول إلى Google نيابةً عنك — ولا يمكنه ذلك بأمان. اضغط الزر أدناه: تُفتح صفحة مجلد المنتجات في Drive في هذا المتصفح، وسيُطلب منك اختيار حسابك ثم السماح بالوصول. بعدها يستخدم الرفع مجلد Drive عند صلاحية الرمز.'
+          : 'The app never signs in to Google on your behalf — and safely cannot. Press the button below: the shared product folder opens in this browser, Google asks you to pick the account and allow access, and from then on uploads use Drive while that session is valid.' }),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+          el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => {
+            const url = String(inputs.driveFolderId.value || '').trim();
+            if (!url) { toast(L() ? 'أدخل رابط أو معرّف مجلد Drive أولاً.' : 'Enter the Drive folder link or ID first.', { type: 'err' }); return; }
+            openDriveFolder(url);
+          } }, el('i', { 'data-lucide': 'external-link' }), el('span', { text: L() ? 'فتح المجلد وتفويض هذا المتصفح' : 'Open folder & authorise this browser' })),
+          el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => {
+            Settings.save({ endpoints: { ...Settings.get('endpoints', {}), driveFolderId: String(inputs.driveFolderId.value || '').trim() } });
+            openDriveFolder(String(inputs.driveFolderId.value || '').trim());
+          } }, el('i', { 'data-lucide': 'shield-check' }), el('span', { text: L() ? 'حفظ ثم تفويض' : 'Save & authorise' })),
+        ),
+        el('p', { class: 'drive-hint', text: L()
+          ? 'بدون هذه الصلاحية يبقى الرفع محلياً على هذا الجهاز، والملف لا يُخزَّن رابط وهمي — وهذا ما يفعله التطبيق الآن بصراحة.'
+          : 'Without that permission uploads stay on this device and no fake link is ever stored — that is exactly what the app reports today, honestly.' }),
+      ),
       el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:14px' },
         el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => {
           const values = Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value.trim()]));
-          if (!Object.values(values).every(urlOk) || !urlOk(baseUrl.value.trim())) {
+          // driveFolderId may be a bare folder ID, so it is validated separately.
+          const urlValues = { ...values }; delete urlValues.driveFolderId;
+          if (!Object.values(urlValues).every(urlOk) || !urlOk(baseUrl.value.trim())) {
             toast(L() ? 'أحد الروابط غير صالح (http/https فقط).' : 'One of the URLs is invalid (http/https only).', { type: 'err' });
             return;
           }

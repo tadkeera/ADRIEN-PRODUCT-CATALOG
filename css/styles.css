@@ -1104,3 +1104,17 @@ body.is-maintenance > *:not(#maintenance-screen):not(.toast-stack):not(#portal-r
   .adm-token-wrap { max-width: 132px; }
   .adm-token { width: 100%; }
 }
+
+/* Cloud section — the single Drive authorisation block */
+.drive-auth {
+  margin-top: 16px; padding: 14px 16px; border-radius: var(--radius);
+  border: 1px solid rgba(20,110,120,.22); background: rgba(20,110,120,.05);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.drive-auth h4 {
+  margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px;
+  font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #0E5E66;
+}
+.drive-auth h4 svg { width: 15px; height: 15px; }
+.drive-auth p { margin: 0; font-size: 12px; line-height: 1.75; color: var(--slate); }
+.drive-auth .drive-hint { font-size: 11.5px; color: var(--muted); }
