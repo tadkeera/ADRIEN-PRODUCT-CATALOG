@@ -43,8 +43,15 @@ function productCard(product) {
             decoding: 'async',
             // A broken remote URL must degrade to the monogram, never a torn icon.
             onerror: (e) => {
-              const monogramNode = el('div', { class: 'pc-monogram', text: monogram(product) });
-              e.currentTarget.replaceWith(monogramNode);
+              // v2.0: try the second gallery shot before giving up on the monogram.
+              const fallback = (product.gallery || []).slice(1).find((g) => g && g !== product.imageUrl);
+              const img = e.currentTarget;
+              if (fallback && img.dataset.fallbackTried !== '1') {
+                img.dataset.fallbackTried = '1';
+                img.src = fallback;
+                return;
+              }
+              img.replaceWith(el('div', { class: 'pc-monogram', text: monogram(product) }));
             },
           })
         : el('div', { class: 'pc-monogram', text: monogram(product) }),

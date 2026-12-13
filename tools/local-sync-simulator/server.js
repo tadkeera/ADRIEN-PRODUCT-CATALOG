@@ -19,6 +19,10 @@
  *   POST /cors/exec           identical, but sends permissive CORS headers
  *   POST /__test/reset        wipe analytics and restore seed data
  *
+ * v2.0: also mirrors action 'drive.upload' (see Code.gs → driveUpload).
+ * Files are NOT written anywhere; the simulator only validates the request and
+ * returns a fake Drive URL, so the client contract can be tested end-to-end.
+ *
  * ADMIN_PIN comes from the environment (default: simulator-admin-pin).
  * =========================================================================
  */
@@ -308,6 +312,31 @@ function handlePost(action, body, res, cors) {
       case 'auth.check':
         requireAdmin(body.adminToken);
         return json(res, { ok: true }, cors);
+
+      /* v2.0 — file storage contract (Google Drive in production). */
+      case 'drive.upload': {
+        requireAdmin(body.adminToken);
+        const p = body.payload || {};
+        const name = clean(p.name).slice(0, 160);
+        const mime = clean(p.mimeType);
+        const b64 = String(p.dataBase64 || '');
+        if (!name) throw new Error('name is required');
+        if (!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(mime)) throw new Error('unsupported mimeType');
+        if (!/^[A-Za-z0-9+/=]+$/.test(b64)) throw new Error('invalid base64 payload');
+        if (b64.length * 0.75 > 12 * 1024 * 1024) throw new Error('file too large');
+        const folder = clean(p.folder || 'products');
+        const id = 'SIM' + Math.random().toString(36).slice(2, 12);
+        return json(res, {
+          ok: true,
+          id,
+          name,
+          mimeType: mime,
+          folder,
+          bytes: Math.round(b64.length * 0.75),
+          url: `https://drive.google.com/file/d/${id}/view`,
+          note: 'simulator — no file was actually stored',
+        }, cors);
+      }
       default:
         return json(res, { ok: false, error: `unknown action: ${action}` }, cors);
     }

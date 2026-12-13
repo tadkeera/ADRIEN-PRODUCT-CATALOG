@@ -12,7 +12,7 @@
        load, so a previously used device can scan without a connection.
    ========================================================================= */
 
-const VERSION = 'v2.0.0';  // v2.0: camera removed, manual NPN verification
+const VERSION = 'v2.1.0';  // v2.0 phase 1–3: no camera, manual NPN, product editor
 const SHELL_CACHE = `ag-shell-${VERSION}`;
 const LIB_CACHE = `ag-libs-${VERSION}`;
 const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
@@ -46,6 +46,7 @@ const SHELL_ASSETS = [
   './js/views/portal/qr.js',
   './js/views/portal/qr-tab.js',
   './js/views/portal/settings-tab.js',
+  './js/views/portal/product-editor.js',
   './vendor/lucide.min.js',
   './vendor/chart.umd.js',
   './vendor/qrcode.min.js',

@@ -138,7 +138,7 @@ export const I18N = {
     portal: {
       title: 'Management Portal',
       demoBadge: 'Local demo gate',
-      tabs: { analytics: 'QR Analytics', qr: 'QR Generator', settings: 'Cloud & Team' },
+      tabs: { analytics: 'QR Analytics', products: 'Products', qr: 'QR Generator', settings: 'Cloud & Team' },
       pinTitle: 'Management access',
       pinHint: 'Enter the management PIN to open the local dashboard. This browser-side gate is a demonstration convenience, not security — privileged cloud writes require the server-side PIN.',
       pinPlaceholder: '••••',
@@ -347,7 +347,7 @@ export const I18N = {
     portal: {
       title: 'لوحة الإدارة',
       demoBadge: 'بوابة تجريبية محلية',
-      tabs: { analytics: 'تحليلات QR', qr: 'مولّد QR', settings: 'السحابة والفريق' },
+      tabs: { analytics: 'تحليلات QR', products: 'المنتجات', qr: 'مولّد QR', settings: 'السحابة والفريق' },
       pinTitle: 'دخول الإدارة',
       pinHint: 'أدخل رمز الإدارة لفتح اللوحة المحلية. هذه البوابة في المتصفح ليست حماية أمنية — العمليات السحابية الحساسة تتطلب رمزاً في الخادم.',
       pinPlaceholder: '••••',

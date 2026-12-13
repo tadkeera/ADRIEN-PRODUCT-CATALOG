@@ -9,13 +9,17 @@ import { syncCloud, saveProductOverride, saveTeamOverride, productById, activePr
 import { CATEGORIES } from '../../data/fallback-products.js';
 import { DISTRICTS, SPECIALTIES } from '../../data/fallback-team.js';
 import { queueSize } from '../../core/analytics.js';
+import { getAdminToken as peGetAdminToken, setAdminToken as peSetAdminToken } from './product-editor.js';
 
 /* Admin token is intentionally NOT persisted: it exists for the lifetime of
-   the page and is sent per privileged request. */
-let adminToken = '';
-
+   the page and is sent per privileged request. v2.0: it now lives in ONE place
+   (product-editor.js) so the portal bar, this panel and every product write all
+   read the same value. */
 export function getAdminToken() {
-  return adminToken;
+  return peGetAdminToken();
+}
+export function setAdminToken(value) {
+  peSetAdminToken(value);
 }
 
 function urlOk(value) {
@@ -31,12 +35,12 @@ function urlOk(value) {
 async function pushToCloud(action, payload) {
   const endpoint = Settings.get('endpoints.gasApi');
   if (!endpoint) return { ok: false, reason: 'not-configured' };
-  if (!adminToken) return { ok: false, reason: 'no-admin-token' };
+  if (!peGetAdminToken()) return { ok: false, reason: 'no-admin-token' };
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, adminToken, payload }),
+      body: JSON.stringify({ action, adminToken: peGetAdminToken(), payload }),
       redirect: 'follow',
     });
     const data = await res.json().catch(() => ({}));
@@ -87,7 +91,7 @@ async function testConnections() {
       out.push({ label: t('portal.gasApi'), ok: false, msg: String(err.message || err).slice(0, 60) });
     }
 
-    if (adminToken) {
+    if (peGetAdminToken()) {
       const auth = await pushToCloud('auth.check', {});
       out.push({
         label: 'Admin PIN',
@@ -176,8 +180,8 @@ export function renderSettingsTab(container) {
   );
 
   /* --------------------------- admin token ---------------------------- */
-  const tokenInput = el('input', { type: 'password', value: adminToken, placeholder: '••••••', dir: 'ltr', autocomplete: 'off' });
-  tokenInput.addEventListener('input', () => { adminToken = tokenInput.value; });
+  const tokenInput = el('input', { type: 'password', value: peGetAdminToken(), placeholder: '••••••', dir: 'ltr', autocomplete: 'off' });
+  tokenInput.addEventListener('input', () => { peSetAdminToken(tokenInput.value); });
 
   const tokenPanel = el('div', { class: 'panel' },
     el('h2', { text: t('portal.adminToken') }),

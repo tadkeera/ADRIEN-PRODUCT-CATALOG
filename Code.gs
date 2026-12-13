@@ -130,6 +130,18 @@ function doPost(e) {
         requireAdmin(body.adminToken);
         return json({ ok: true });
 
+      /* ---------------- v2.0 file storage (Google Drive) ------------ */
+      /* Owner decision: files live in Drive, only the URL goes in the Sheet.
+         Contract used by the product editor:
+           { action:'drive.upload', adminToken,
+             payload:{ name, mimeType, folder, dataBase64 } }
+         → { ok, id, name, mimeType, url }
+         Requires the DriveApp scope (script.run with Drive access) and, if you
+         use a shared folder, the script property DRIVE_FOLDER_ID. */
+      case 'drive.upload':
+        requireAdmin(body.adminToken);
+        return json(driveUpload(body.payload || {}));
+
       default:
         return json({ ok: false, error: 'unknown action: ' + action });
     }
@@ -588,4 +600,89 @@ function seedProducts() {
     ]);
   });
   Logger.log('Catalogue seeded.');
+}
+
+/* =========================================================================
+ * v2.0 — GOOGLE DRIVE UPLOADS
+ * =========================================================================
+ * Files are stored in Drive; the spreadsheet only ever keeps the resulting
+ * URL. Nothing is returned unless every check below passes, and a failed
+ * upload throws instead of returning a fake link.
+ *
+ * Script properties
+ *   DRIVE_FOLDER_ID  (optional) target folder; defaults to "Adrien Gagnon Yemen"
+ *   ADMIN_PIN        (required) compared in constant time by requireAdmin()
+ *
+ * NOTE: this function has NOT been executed against a live Google account in
+ * this project. It is written against the documented DriveApp API but is
+ * untested here — see docs/PHASE_3_V2_REPORT.md, "limits".
+ * ========================================================================= */
+function driveUpload(payload) {
+  var ALLOWED = {
+    'image/png': true,
+    'image/jpeg': true,
+    'image/webp': true,
+    'application/pdf': true
+  };
+  var MAX_BYTES = 12 * 1024 * 1024;
+
+  var name = String(payload.name || '').trim().slice(0, 160);
+  var mimeType = String(payload.mimeType || '').trim();
+  var b64 = String(payload.dataBase64 || '');
+  var folderName = String(payload.folder || 'products').replace(/[^a-zA-Z0-9/_-]/g, '').slice(0, 60) || 'products';
+
+  if (!name) throw new Error('name is required');
+  if (!ALLOWED[mimeType]) throw new Error('unsupported mimeType: ' + mimeType);
+  if (!b64) throw new Error('dataBase64 is empty');
+
+  var bytes;
+  try {
+    bytes = Utilities.base64Decode(b64);
+  } catch (err) {
+    throw new Error('dataBase64 is not valid base64');
+  }
+  if (bytes.length > MAX_BYTES) throw new Error('file too large (>12 MB)');
+  if (!bytes.length) throw new Error('empty file');
+
+  var folder = driveFolder_(folderName);
+  var safeName = name.replace(/[\\/:*?"<>|]/g, '-');
+  var blob = Utilities.newBlob(bytes, mimeType, safeName);
+  var file = folder.createFile(blob);
+
+  // Anyone with the link can view: these assets are shown to physicians.
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (err) {
+    // A Workspace policy may forbid link sharing; the file still exists and the
+    // URL is still returned, so report it rather than failing the whole save.
+    logSecurity('drive sharing blocked: ' + err.message);
+  }
+
+  return {
+    ok: true,
+    id: file.getId(),
+    name: safeName,
+    mimeType: mimeType,
+    bytes: bytes.length,
+    url: 'https://drive.google.com/file/d/' + file.getId() + '/view'
+  };
+}
+
+/** Resolve (creating if needed) the destination folder path. */
+function driveFolder_(subpath) {
+  var rootId = props().getProperty('DRIVE_FOLDER_ID');
+  var root = rootId ? DriveApp.getFolderById(rootId) : driveDefaultFolder_();
+  var parts = String(subpath || '').split('/').filter(String);
+  var current = root;
+  for (var i = 0; i < parts.length; i++) {
+    var it = current.getFoldersByName(parts[i]);
+    current = it.hasNext() ? it.next() : current.createFolder(parts[i]);
+  }
+  return current;
+}
+
+function driveDefaultFolder_() {
+  var NAME = 'Adrien Gagnon Yemen';
+  var it = DriveApp.getFoldersByName(NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(NAME);
 }

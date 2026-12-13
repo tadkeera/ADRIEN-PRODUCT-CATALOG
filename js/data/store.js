@@ -136,6 +136,10 @@ export function validateProduct(raw, { source = 'cloud' } = {}) {
     dosage: String(raw.dosage || PENDING.dosage).trim(),
     composition: String(raw.composition || PENDING.composition).trim(),
     imageUrl: safeImageUrl(raw.imageUrl),
+    // Gallery: main image first. Sanitised exactly like imageUrl and capped so a
+    // malformed sheet cell cannot blow up localStorage.
+    gallery: (Array.isArray(raw.gallery) ? raw.gallery : String(raw.gallery || '').split('|'))
+      .map((g) => safeImageUrl(g)).filter(Boolean).slice(0, 6),
     pdfUrl: safeUrl(raw.pdfUrl),
     physicianNotesEn: String(raw.physicianNotesEn || '').trim(),
     physicianNotesAr: String(raw.physicianNotesAr || '').trim(),
@@ -250,6 +254,46 @@ export function saveProductOverride(product) {
   list.push({ ...product, updatedAt: new Date().toISOString(), _source: 'local-edit' });
   c.productOverrides = list;
   writeLS(CACHE_KEY(), c);
+  // Keep the in-memory working set in step with storage so the catalogue and the
+  // admin table never disagree right after a save.
+  loadLocalData();
+  emit();
+}
+
+/**
+ * Remove a product from THIS DEVICE's working set.
+ *
+ * The id is written to `cache.deletedProducts`. `loadLocalData()` filters every
+ * source (embedded, cache, cloud, local edits) through that list, so a delete
+ * survives a reload and also hides a cloud row that still exists in the Sheet.
+ *
+ * Deliberately NOT a "delete from the Sheet" call: removing a row server-side is
+ * an explicit, separate operation (see settings-tab → destructive actions) so an
+ * offline delete can never silently wipe shared data.
+ */
+export function deleteProductOverride(id) {
+  const c = cache();
+  const list = Array.isArray(c.deletedProducts) ? c.deletedProducts : [];
+  if (!list.includes(id)) list.push(id);
+  c.deletedProducts = list;
+  c.productOverrides = Array.isArray(c.productOverrides) ? c.productOverrides.filter((p) => p.id !== id) : [];
+  writeLS(CACHE_KEY(), c);
+  loadLocalData();
+  emit();
+}
+
+/** Undo a local delete. */
+export function restoreProductOverride(id) {
+  const c = cache();
+  c.deletedProducts = Array.isArray(c.deletedProducts) ? c.deletedProducts.filter((x) => x !== id) : [];
+  writeLS(CACHE_KEY(), c);
+  loadLocalData();
+  emit();
+}
+
+/** Ids hidden on this device — used by the admin table to show a "removed" state. */
+export function locallyDeletedIds() {
+  return Array.isArray(cache().deletedProducts) ? cache().deletedProducts.slice() : [];
 }
 
 export function saveTeamOverride(member) {
@@ -289,8 +333,11 @@ export function loadLocalData() {
   const editedProducts = edits.products.map((p) => validateProduct(p, { source: 'local-edit' })).filter(Boolean);
   const editedTeam = edits.team.map((t) => validateTeamMember(t, { source: 'local-edit' })).filter(Boolean);
 
-  const products = dedupe([...FALLBACK_PRODUCTS, ...cachedProducts, ...editedProducts]);
-  const team = dedupe([...FALLBACK_TEAM, ...cachedTeam, ...editedTeam], 'repId');
+  const deleted = new Set(Array.isArray(c.deletedProducts) ? c.deletedProducts : []);
+  const products = dedupe([...FALLBACK_PRODUCTS, ...cachedProducts, ...editedProducts])
+    .filter((p) => !deleted.has(p.id));
+  const team = dedupe([...FALLBACK_TEAM, ...cachedTeam, ...editedTeam], 'repId')
+    .filter((t) => !deleted.has(t.repId));
 
   state.products = products;
   state.team = team;

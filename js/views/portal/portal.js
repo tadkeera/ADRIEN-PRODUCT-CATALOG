@@ -23,6 +23,7 @@ import { trackingUrl } from './qr.js';
 import { renderAnalyticsTab } from './analytics-tab.js';
 import { renderQrTab } from './qr-tab.js';
 import { renderSettingsTab } from './settings-tab.js';
+import { setAdminToken, getAdminToken, openProductEditor } from './product-editor.js';
 
 const root = () => document.getElementById('portal-root');
 
@@ -103,12 +104,26 @@ function renderGate() {
 /* ------------------------------- shell --------------------------------- */
 
 function portalBar() {
+  // Server-side admin PIN: held in memory for this page only, sent per request.
+  const tokenInput = el('input', {
+    type: 'password', class: 'portal-token-input', inputmode: 'numeric',
+    maxlength: '64', autocomplete: 'off', placeholder: 'ADMIN PIN',
+    'aria-label': t('portal.adminToken'),
+    title: t('portal.adminTokenHint'),
+    value: getAdminToken(),
+  });
+  tokenInput.addEventListener('input', () => setAdminToken(tokenInput.value));
+
   return el('div', { class: 'portal-bar' },
     el('div', { class: 'wrap' },
       el('h1', { text: t('portal.title') }),
       el('span', { class: 'badge-demo', text: t('portal.demoBadge') }),
       el('span', { class: 'spacer' }),
-      el('button', { class: 'btn btn-ghost-light btn-xs', type: 'button', onclick: () => { unlocked = false; closePortal(); } },
+      el('label', { class: 'portal-token' },
+        el('i', { 'data-lucide': 'key-round' }),
+        tokenInput,
+      ),
+      el('button', { class: 'btn btn-ghost-light btn-xs', type: 'button', onclick: () => { unlocked = false; setAdminToken(''); closePortal(); } },
         el('i', { 'data-lucide': 'lock' }), el('span', { text: t('portal.logout') })),
       el('button', { class: 'btn btn-ghost-light btn-xs', type: 'button', onclick: closePortal },
         el('i', { 'data-lucide': 'x' }), el('span', { text: t('common.close') })),
@@ -123,6 +138,7 @@ function renderShell() {
 
   const tabs = el('div', { class: 'portal-tabs', style: 'margin-bottom:20px' },
     ...[['analytics', 'bar-chart-3', t('portal.tabs.analytics')],
+        ['products', 'package', t('portal.tabs.products')],
         ['qr', 'qr-code', t('portal.tabs.qr')],
         ['settings', 'settings', t('portal.tabs.settings')]].map(([id, icon, label]) =>
       el('button', {
@@ -136,16 +152,100 @@ function renderShell() {
   host.querySelector('.portal').append(content);
 
   if (activeTab === 'analytics') renderAnalyticsTab(content);
+  else if (activeTab === 'products') renderProductsTab(content);
   else if (activeTab === 'qr') renderQrTab(content);
   else renderSettingsTab(content);
 
   refreshIcons(host);
 }
 
+/* --------------------------- products tab ------------------------------ */
+
+function renderProductsTab(container) {
+  const rows = state.products.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const from = Number(new URLSearchParams(location.search).get('from') || 0);
+
+  const q = el('input', { type: 'search', placeholder: state.lang === 'ar' ? 'بحث بالاسم أو NPN…' : 'Search by name or NPN…' });
+  const list = el('div', { class: 'table-scroll' });
+
+  const draw = () => {
+    const needle = q.value.trim().toLowerCase();
+    const filtered = rows.filter((p) => !needle || [p.id, p.nameEn, p.nameAr, p.npn, p.barcode]
+      .join(' ').toLowerCase().includes(needle));
+    list.innerHTML = '';
+    if (!filtered.length) {
+      list.append(el('div', { class: 'pe-gallery-empty' },
+        el('i', { 'data-lucide': 'search-x' }),
+        el('span', { text: state.lang === 'ar' ? 'لا نتائج.' : 'No matches.' })));
+      refreshIcons(list);
+      return;
+    }
+    const table = el('table', { class: 'data-table' },
+      el('thead', {}, el('tr', {},
+        ...(state.lang === 'ar'
+          ? ['المعرّف', 'الاسم', 'NPN', 'العبوة', 'التصنيف', 'الحالة', 'التوثيق', '']
+          : ['ID', 'Name', 'NPN', 'Pack', 'Category', 'Status', 'Research', ''])
+          .map((h) => el('th', { text: h })))),
+      el('tbody', {}, ...filtered.map((p) => {
+        const digits = String(p.npn || '').replace(/\D/g, '');
+        const hasNpn = digits.length === 8;
+        const cat = CATEGORIES.find((c) => c.id === p.category);
+        const conf = p.research?.confidence || 'no-documentation';
+        const confText = {
+          'verified-primary': state.lang === 'ar' ? 'موثّق' : 'Verified',
+          'verified-primary-partial': state.lang === 'ar' ? 'موثّق جزئياً' : 'Partial',
+          'unverified-secondary': state.lang === 'ar' ? 'ثانوي فقط' : 'Secondary',
+          'no-documentation': state.lang === 'ar' ? 'لا توثيق' : 'None',
+        }[conf] || '—';
+        return el('tr', { 'data-product-row': p.id },
+          el('td', { class: 'pe-td-id', text: p.id }),
+          el('td', {}, el('strong', { text: state.lang === 'ar' ? (p.nameAr || p.nameEn) : p.nameEn })),
+          el('td', { dir: 'ltr', text: hasNpn ? digits : '—' }),
+          el('td', { text: p.packSize || '—' }),
+          el('td', { text: cat ? (state.lang === 'ar' ? cat.ar : cat.en) : p.category }),
+          el('td', {}, el('span', { class: `pe-badge ${p.active === false ? 'pe-muted' : 'pe-ok'}`, text: p.active === false
+            ? (state.lang === 'ar' ? 'مخفي' : 'Hidden')
+            : (state.lang === 'ar' ? 'ظاهر' : 'Live') })),
+          el('td', {}, el('span', { class: `pe-badge ${conf === 'verified-primary' ? 'pe-ok' : conf === 'no-documentation' ? 'pe-muted' : 'pe-warn'}`, text: confText })),
+          el('td', {}, el('button', {
+            class: 'btn btn-outline btn-xs', type: 'button',
+            onclick: () => openProductEditor(p, { host: container }),
+          }, el('i', { 'data-lucide': 'pencil' }), el('span', { text: state.lang === 'ar' ? 'تعديل' : 'Edit' }))),
+        );
+      })),
+    );
+    list.append(table);
+    refreshIcons(list);
+  };
+
+  container.append(el('div', { class: 'panel' },
+    el('div', { class: 'pe-panel-head' },
+      el('div', {},
+        el('h2', { text: state.lang === 'ar' ? 'إدارة المنتجات' : 'Product management' }),
+        el('p', { class: 'p-sub', text: state.lang === 'ar'
+          ? `${rows.length} سجلاً · الحفظ يطبّق التحقق على كل حقل قبل الكتابة`
+          : `${rows.length} records · saving runs validation on every field before writing` }),
+      ),
+      el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => openProductEditor(null, { host: container }) },
+        el('i', { 'data-lucide': 'plus' }), el('span', { text: state.lang === 'ar' ? 'منتج جديد' : 'New product' })),
+    ),
+    from ? el('div', { class: 'alert', style: 'text-align:start;margin-bottom:12px' },
+      el('i', { 'data-lucide': 'info' }),
+      el('div', { text: state.lang === 'ar' ? 'عدد المنتجات الظاهرة في الدليل أقل من السجلات — هذا طبيعي.' : 'The formulary shows fewer products than records — that is expected.' })) : null,
+    q,
+    el('div', { style: 'height:12px' }),
+    list,
+  ));
+  q.addEventListener('input', draw);
+  draw();
+  refreshIcons(container);
+}
+
 /* ------------------------------- wiring -------------------------------- */
 
 export function bindPortal() {
   document.getElementById('management-open')?.addEventListener('click', openPortal);
+  document.addEventListener('portal:rerender', () => { if (isPortalOpen() && unlocked) renderShell(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isPortalOpen() && !document.querySelector('.modal-backdrop.open')) closePortal();
   });
