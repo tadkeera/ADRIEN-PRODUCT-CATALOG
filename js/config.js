@@ -29,7 +29,7 @@ export const CONFIG = {
     productsCsv: '', // Google Sheets "Products" published CSV URL
     teamCsv: '',     // Google Sheets "Team_Contacts" published CSV URL
     gasApi: '',      // Google Apps Script Web App /exec URL
-    driveFolderId: '', // optional: target Drive folder for uploads (v2.0)
+    driveFolderId: '1KSVvmp8nqEwVtqiG1kMzpUHCByBrftkm', // Drive folder "Adrien Gagnon Yemen" (created 2026-12-12)
   },
 
   /* ---------------------------------------------------------------------

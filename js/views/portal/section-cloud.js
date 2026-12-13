@@ -110,6 +110,28 @@ export function renderCloud(container) {
           ? 'بدون هذه الصلاحية يبقى الرفع محلياً على هذا الجهاز، والملف لا يُخزَّن رابط وهمي — وهذا ما يفعله التطبيق الآن بصراحة.'
           : 'Without that permission uploads stay on this device and no fake link is ever stored — that is exactly what the app reports today, honestly.' }),
       ),
+      // Readiness checklist — the two server pieces that cannot be created from
+      // the browser, each with the exact value to paste. No guesswork.
+      el('div', { class: 'drive-ready' },
+        el('h4', {}, el('i', { 'data-lucide': 'list-checks' }), el('span', { text: L() ? 'حالة التهيئة' : 'Setup status' })),
+        ...[
+          { ok: Boolean(String(inputs.gasApi.value || '').trim()),
+            label: L() ? 'نقطة Apps Script (/exec)' : 'Apps Script endpoint (/exec)',
+            todo: L() ? 'أنشئها من محرّر Apps Script كما في دليل التركيب ثم الصقها هنا.'
+                      : 'Create it in the Apps Script editor as described in the setup guide, then paste it here.' },
+          { ok: /^[A-Za-z0-9_-]{10,}$/.test(String(inputs.driveFolderId.value || '').trim()),
+            label: L() ? 'مجلد Drive مُهيّأ' : 'Drive folder set',
+            todo: L() ? 'مضبوط مسبقاً — لا تحتاج تغييره.' : 'Already configured — you do not need to change it.' },
+          { ok: Boolean(getAdminToken()),
+            label: L() ? 'رمز الإدارة (ADMIN_PIN) مُدخل' : 'Admin PIN entered',
+            todo: L() ? 'ضعه في حقل رمز الإدارة أعلى اللوحة.' : 'Type it into the admin token field in the top bar.' },
+        ].map((row) => el('div', { class: `ready-row ${row.ok ? 'is-ok' : 'is-todo'}` },
+          el('i', { 'data-lucide': row.ok ? 'check-circle' : 'circle-dashed' }),
+          el('div', {},
+            el('strong', { text: row.label }),
+            row.ok ? null : el('span', { text: row.todo })))),
+      ),
+
       el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:14px' },
         el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => {
           const values = Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value.trim()]));
