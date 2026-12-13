@@ -686,3 +686,68 @@ function driveDefaultFolder_() {
   var it = DriveApp.getFoldersByName(NAME);
   return it.hasNext() ? it.next() : DriveApp.createFolder(NAME);
 }
+
+/* =========================================================================
+ * ONE-CLICK SETUP (v2.0 phase 4.2)
+ * =========================================================================
+ * Run setupAll() once from the Apps Script editor. It:
+ *   1. binds to the spreadsheet it is attached to (Extensions → Apps Script
+ *      from the sheet), or to SPREADSHEET_ID if already set;
+ *   2. writes ADMIN_PIN / DRIVE_FOLDER_ID / SPREADSHEET_ID into Script
+ *      Properties — no manual property editing needed;
+ *   3. creates the three tabs with their headers;
+ *   4. seeds the 11 catalogue records with every unverified field kept as an
+ *      explicit pending marker;
+ *   5. runs driveSelfTest(), which proves DriveApp really works.
+ *
+ * Nothing here invents data: the seed is the same list as seedProducts().
+ * ========================================================================= */
+
+/** Filled in by the build that shipped with the admin portal — rotate if leaked. */
+var SETUP_ADMIN_PIN = '0i0iqWOppkHB6ARNyP7Jr2FdkLqfgUdM5rzwnBSP';
+var SETUP_DRIVE_FOLDER_ID = '1KSVvmp8nqEwVtqiG1kMzpUHCByBrftkm';
+
+function setupAll() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var id = props().getProperty('SPREADSHEET_ID');
+  if (id && (!ss || ss.getId() !== id)) ss = SpreadsheetApp.openById(id);
+  if (!ss) throw new Error('Open this script from the spreadsheet (Extensions → Apps Script) or set SPREADSHEET_ID first.');
+  if (!id) props().setProperty('SPREADSHEET_ID', ss.getId());
+
+  if (!props().getProperty('ADMIN_PIN')) props().setProperty('ADMIN_PIN', SETUP_ADMIN_PIN);
+  props().setProperty('DRIVE_FOLDER_ID', props().getProperty('DRIVE_FOLDER_ID') || SETUP_DRIVE_FOLDER_ID);
+
+  setupSpreadsheet();
+  seedProducts();
+  dropEmptyDefaultTab(ss);
+
+  var report = driveSelfTest();
+  var line = 'SPREADSHEET_ID=' + ss.getId() +
+             ' | ADMIN_PIN set=' + Boolean(props().getProperty('ADMIN_PIN')) +
+             ' | DRIVE_FOLDER_ID=' + props().getProperty('DRIVE_FOLDER_ID') +
+             ' | drive=' + report;
+  Logger.log(line);
+  return line;
+}
+
+/** Remove a leftover empty "Sheet1" so the file looks like a clean database. */
+function dropEmptyDefaultTab(ss) {
+  ['Sheet1', 'Sheet 1', 'Untitled'].forEach(function (name) {
+    var tab = ss.getSheetByName(name);
+    if (tab && tab.getLastRow() <= 1 && ss.getSheets().length > 1) ss.deleteSheet(tab);
+  });
+}
+
+/**
+ * Prove DriveApp works before blaming the website: creates a tiny probe file in
+ * the target folder, reports its id/URL, then trashes it. Throws on real failure.
+ */
+function driveSelfTest() {
+  var folder = driveFolder_('products');
+  var blob = Utilities.newBlob('adrien-gagnon-yemen drive self-test', 'text/plain', 'self-test.txt');
+  var file = folder.createFile(blob);
+  var url = 'https://drive.google.com/file/d/' + file.getId() + '/view';
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+  file.setTrashed(true);
+  return 'ok, folder=' + folder.getName() + ', probeUrl=' + url;
+}
