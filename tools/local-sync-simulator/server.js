@@ -324,7 +324,9 @@ function handlePost(action, body, res, cors) {
         if (!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(mime)) throw new Error('unsupported mimeType');
         if (!/^[A-Za-z0-9+/=]+$/.test(b64)) throw new Error('invalid base64 payload');
         if (b64.length * 0.75 > 12 * 1024 * 1024) throw new Error('file too large');
-        const folder = clean(p.folder || 'products');
+        // v2.0 phase 4.4: the portal sends 'products/images' / 'products/pdfs';
+        // the simulator must accept the path so the client contract is realistic.
+        const folder = clean(p.folder || 'products').replace(/[^a-zA-Z0-9/_-]/g, '').slice(0, 60) || 'products';
         const id = 'SIM' + Math.random().toString(36).slice(2, 12);
         return json(res, {
           ok: true,

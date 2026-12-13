@@ -617,6 +617,17 @@ function seedProducts() {
  * this project. It is written against the documented DriveApp API but is
  * untested here — see docs/PHASE_3_V2_REPORT.md, "limits".
  * ========================================================================= */
+/**
+ * Folder IDs created by the setup (2026-12-12). Used only when
+ * DRIVE_FOLDER_ID is not a bare folder ID — they keep the upload working when
+ * DRIVE_FOLDER_ID holds a share LINK instead of an ID.
+ */
+var PRESET_FOLDER_ID = '1KSVvmp8nqEwVtqiG1kMzpUHCByBrftkm';
+var PRESET_FOLDER_IDS = {
+  images: '14iY5uj3kO41iGLKk_umnfTXrU8Dz7LLC',
+  pdfs: '1O3IYsSfO9QQ8gqMaH4fh0gyR3p18bdg8'
+};
+
 function driveUpload(payload) {
   var ALLOWED = {
     'image/png': true,
@@ -668,10 +679,30 @@ function driveUpload(payload) {
   };
 }
 
+/** Accept a bare folder ID or a pasted Drive folder link and return the ID. */
+function folderIdFrom_(value) {
+  var raw = String(value || '').trim();
+  if (!raw) return '';
+  var fromUrl = raw.match(/folders\/([A-Za-z0-9_-]{10,})/) || raw.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  if (fromUrl) return fromUrl[1];
+  return /^[A-Za-z0-9_-]{10,}$/.test(raw) ? raw : '';
+}
+
 /** Resolve (creating if needed) the destination folder path. */
 function driveFolder_(subpath) {
-  var rootId = props().getProperty('DRIVE_FOLDER_ID');
-  var root = rootId ? DriveApp.getFolderById(rootId) : driveDefaultFolder_();
+  var rootId = folderIdFrom_(props().getProperty('DRIVE_FOLDER_ID')) || PRESET_FOLDER_ID;
+
+  // Fast path: a known preset subfolder, so the upload never fails because of
+  // a naming or id mismatch.
+  var parts0 = String(subpath || '').split('/').filter(String);
+  var key = parts0.length === 2 && parts0[0] === 'products' ? parts0[1] : '';
+  if (key && PRESET_FOLDER_IDS[key]) {
+    try { return DriveApp.getFolderById(PRESET_FOLDER_IDS[key]); } catch (e) { /* fall through */ }
+  }
+
+  var root;
+  try { root = DriveApp.getFolderById(rootId); }
+  catch (e) { root = driveDefaultFolder_(); }
   var parts = String(subpath || '').split('/').filter(String);
   var current = root;
   for (var i = 0; i < parts.length; i++) {
