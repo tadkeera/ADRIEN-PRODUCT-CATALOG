@@ -24,9 +24,7 @@ export const EVENT_TYPES = {
   PDF_DOWNLOAD: 'pdf_download',
   WHATSAPP_LEAD: 'whatsapp_lead',
   CONTACT_SAVE: 'contact_save',
-  CAMERA_BLOCKED: 'camera_blocked',
-  OCR_SCAN: 'ocr_scan',
-  SCAN_RESULT: 'scan_result',
+  NPN_LOOKUP: 'npn_lookup',
 };
 
 function baseEvent(eventType, payload = {}) {

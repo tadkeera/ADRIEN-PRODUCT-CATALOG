@@ -11,7 +11,6 @@ import { applyDomTranslations } from './views/i18n-dom.js';
 import { loadLocalData, syncCloud, productById, productByNpn, resolveRep } from './data/store.js';
 import { bindCatalog, renderCatalog } from './views/catalog.js';
 import { bindVerify } from './views/verify.js';
-import { bindScanner, stopAllCameras } from './modules/scanner.js';
 import { renderTeam } from './views/team.js';
 import { bindPortal, openPortal } from './views/portal/portal.js';
 import { track, EVENT_TYPES, flushQueue, queueSize } from './core/analytics.js';
@@ -271,7 +270,6 @@ async function boot() {
   bindNav();
   bindCatalog(document.getElementById('catalog'));
   bindVerify();
-  bindScanner();
   bindWhatsappFab();
   bindPortal();
   bindConnection();
@@ -314,7 +312,6 @@ async function boot() {
   document.dispatchEvent(new CustomEvent('app:ready'));
 }
 
-window.addEventListener('beforeunload', () => stopAllCameras());
 
 boot().catch((err) => {
   console.error('[app] boot failed', err);

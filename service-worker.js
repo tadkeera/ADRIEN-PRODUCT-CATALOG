@@ -12,7 +12,7 @@
        load, so a previously used device can scan without a connection.
    ========================================================================= */
 
-const VERSION = 'v1.2.0';  // scan sheet: QR + barcode + auto Health Canada record
+const VERSION = 'v2.0.0';  // v2.0: camera removed, manual NPN verification
 const SHELL_CACHE = `ag-shell-${VERSION}`;
 const LIB_CACHE = `ag-libs-${VERSION}`;
 const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
@@ -20,8 +20,6 @@ const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './tools/scanner-test.html',
-  './vendor/html5-qrcode.min.js',
   './css/styles.css',
   './js/main.js',
   './js/config.js',
@@ -36,8 +34,6 @@ const SHELL_ASSETS = [
   './js/data/helpers.js',
   './js/data/store.js',
   './js/modules/health-canada.js',
-  './js/modules/scanner.js',
-  './js/modules/scan-sheet.js',
   './js/modules/whatsapp.js',
   './js/modules/vcard.js',
   './js/modules/product-modal.js',

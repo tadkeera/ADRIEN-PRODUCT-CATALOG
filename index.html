@@ -39,7 +39,6 @@
     <nav class="nav" id="main-nav" aria-label="Main">
       <a href="#catalog" data-i18n="nav.catalog">الدليل الدوائي</a>
       <a href="#verify" data-i18n="nav.verify">التحقق من NPN</a>
-      <a href="#scanner" data-i18n="nav.scanner">الماسح</a>
       <a href="#team" data-i18n="nav.team">الفريق الميداني</a>
     </nav>
 
@@ -68,7 +67,6 @@
       <p class="lead" data-i18n="hero.lead"></p>
       <div class="hero-actions">
         <a class="btn btn-gold" href="#catalog"><i data-lucide="layout-grid"></i><span data-i18n="hero.ctaCatalog">استعرض الدليل</span></a>
-        <a class="btn btn-ghost-light" href="#scanner"><i data-lucide="scan-line"></i><span data-i18n="nav.scanner">الماسح</span></a>
       </div>
       <div class="hero-badges">
         <span><i data-lucide="languages"></i><span data-i18n="hero.badge1">عربي / إنجليزي</span></span>
@@ -77,23 +75,41 @@
       </div>
     </div>
 
-    <div class="verify-card">
-      <h2 data-i18n="hero.verifyTitle">التحقق من رقم NPN</h2>
-      <p class="hint" data-i18n="hero.verifyHint"></p>
-      <form id="npn-form" novalidate>
-        <div class="npn-input-wrap">
-          <label class="sr-only" for="npn-input">NPN</label>
-          <input class="npn-input" id="npn-input" inputmode="numeric" autocomplete="off"
-                 maxlength="8" dir="ltr" placeholder="00000000" aria-describedby="npn-msg">
-          <span class="npn-counter" id="npn-counter">0/8</span>
+    <div class="verify-card verify-card-lg">
+      <div class="verify-head">
+        <span class="verify-icon"><i data-lucide="shield-check"></i></span>
+        <div>
+          <h2 data-i18n="hero.verifyTitle">التحقق من رقم NPN</h2>
+          <p class="hint" data-i18n="hero.verifyHint"></p>
         </div>
-        <p class="npn-msg" id="npn-msg" role="alert"></p>
-        <button class="btn btn-primary btn-block" type="submit">
-          <i data-lucide="external-link"></i><span data-i18n="hero.npnBtn">التحقق على موقع هيئة الصحة الكندية</span>
+      </div>
+
+      <form id="npn-form" novalidate>
+        <div class="npn-label-row">
+          <label class="npn-label" for="npn-input" data-i18n="hero.npnLabel">رقم المنتج الطبيعي (NPN)</label>
+          <span class="npn-counter" id="npn-counter" aria-live="polite">0/8</span>
+        </div>
+        <div class="npn-input-wrap npn-input-wrap-lg">
+          <input class="npn-input npn-input-lg" id="npn-input" inputmode="numeric" autocomplete="off"
+                 maxlength="8" dir="ltr" placeholder="00000000" aria-describedby="npn-msg"
+                 aria-label="NPN">
+        </div>
+
+        <!-- Inline feedback only. There is no "not in the Yemen directory" dialog:
+             an NPN that is absent locally says nothing about its Canadian licence. -->
+        <p class="npn-msg" id="npn-msg" role="status" aria-live="polite"></p>
+
+        <div class="npn-preview" id="npn-preview" hidden></div>
+
+        <button class="btn btn-primary btn-block btn-lg" type="submit">
+          <i data-lucide="external-link"></i>
+          <span data-i18n="hero.npnBtn">التحقق على موقع هيئة الصحة الكندية</span>
         </button>
+
         <div class="secondary-links">
-          <button type="button" id="npn-ocr-link"><i data-lucide="camera"></i><span data-i18n="hero.npnScanOcr">امسح الباركود</span></button>
-          <button type="button" id="npn-search-link"><i data-lucide="search"></i><span data-i18n="hero.npnSearch">البحث في موقع الهيئة مباشرة</span></button>
+          <button type="button" id="npn-search-link">
+            <i data-lucide="search"></i><span data-i18n="hero.npnSearch">البحث في موقع الهيئة مباشرة</span>
+          </button>
         </div>
       </form>
     </div>
@@ -139,87 +155,6 @@
   </div>
 </section>
 
-<!-- ============================ SCANNER ============================ -->
-<section class="block alt" id="scanner">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <div class="kicker" data-i18n="scanner.kicker">الوحدة ب · ماسح مزدوج</div>
-        <h2 data-i18n="scanner.title">امسح العبوة أو الملصق</h2>
-        <p data-i18n="scanner.lead"></p>
-      </div>
-    </div>
-
-    <div class="scanner-tabs" role="group">
-      <button type="button" data-scan-tab="barcode" aria-pressed="true">
-        <i data-lucide="barcode"></i><span data-i18n="scanner.tabBarcode">باركود</span>
-      </button>
-      <button type="button" data-scan-tab="ocr" aria-pressed="false">
-        <i data-lucide="scan-text"></i><span data-i18n="scanner.tabOcr">ملصق NPN (OCR)</span>
-      </button>
-    </div>
-
-    <!-- Barcode panel -->
-    <div class="scanner-panel" data-scan-panel="barcode">
-      <div class="viewport" id="barcode-viewport">
-        <div class="vph" data-scan-placeholder>
-          <i data-lucide="camera"></i>
-          <div data-i18n="scanner.idle">الكاميرا متوقفة.</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-        <button class="btn btn-primary btn-sm" type="button" id="barcode-start">
-          <i data-lucide="camera"></i><span data-i18n="scanner.startBarcode">تشغيل الكاميرا</span>
-        </button>
-        <button class="btn btn-outline btn-sm" type="button" id="barcode-stop" hidden>
-          <i data-lucide="square"></i><span data-i18n="scanner.stop">إيقاف الكاميرا</span>
-        </button>
-        <button class="btn btn-outline btn-sm" type="button" id="barcode-torch" hidden>
-          <i data-lucide="flashlight"></i><span>Torch</span>
-        </button>
-      </div>
-
-      <div class="manual-entry">
-        <label class="sr-only" for="barcode-manual">Barcode</label>
-        <input id="barcode-manual" inputmode="numeric" placeholder="أرقام الباركود / barcode digits" autocomplete="off" dir="ltr">
-        <button class="btn btn-outline btn-sm" type="button" id="barcode-manual-go" data-i18n="scanner.go">بحث</button>
-      </div>
-    </div>
-
-    <!-- OCR panel -->
-    <div class="scanner-panel" data-scan-panel="ocr" hidden>
-      <div class="viewport" id="ocr-viewport">
-        <div class="vph" data-scan-placeholder>
-          <i data-lucide="scan-text"></i>
-          <div data-i18n="scanner.idle">الكاميرا متوقفة.</div>
-        </div>
-        <div class="scan-guide" hidden data-ocr-guide></div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-        <button class="btn btn-primary btn-sm" type="button" id="ocr-start">
-          <i data-lucide="camera"></i><span data-i18n="scanner.startOcr">بدء مسح NPN</span>
-        </button>
-        <button class="btn btn-ghost btn-outline btn-sm" type="button" id="ocr-capture" hidden>
-          <i data-lucide="aperture"></i><span>Capture</span>
-        </button>
-        <button class="btn btn-outline btn-sm" type="button" id="ocr-stop" hidden>
-          <i data-lucide="square"></i><span data-i18n="scanner.stop">إيقاف الكاميرا</span>
-        </button>
-      </div>
-      <div class="progress" id="ocr-progress" hidden><div></div></div>
-      <div class="ocr-result empty" id="ocr-result">— — — — — — — —</div>
-      <p class="hint" style="font-size:11.5px;color:var(--muted);margin-top:8px" data-i18n="scanner.ocrHint"></p>
-      <p class="hint" style="font-size:11px;color:var(--muted)" data-i18n="scanner.ocrEngineNote"></p>
-
-      <div class="manual-entry">
-        <label class="sr-only" for="ocr-manual">NPN</label>
-        <input id="ocr-manual" inputmode="numeric" maxlength="8" placeholder="8-digit NPN" autocomplete="off" dir="ltr">
-        <button class="btn btn-outline btn-sm" type="button" id="ocr-manual-go" data-i18n="scanner.go">بحث</button>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ============================== TEAM ============================= -->
 <section class="block" id="team">
   <div class="wrap">
@@ -249,7 +184,7 @@
         <ul>
           <li><a href="#catalog" data-i18n="nav.catalog">الدليل الدوائي</a></li>
           <li><a href="#verify" data-i18n="nav.verify">التحقق من NPN</a></li>
-          <li><a href="#scanner" data-i18n="nav.scanner">الماسح</a></li>
+          <li></li>
           <li><a href="#team" data-i18n="nav.team">الفريق الميداني</a></li>
         </ul>
       </div>

@@ -27,9 +27,6 @@ export function applyDomTranslations(root = document) {
     ['#catalog .kicker', 'catalog.kicker'],
     ['#catalog .section-head h2', 'catalog.title'],
     ['#catalog .section-head p', 'catalog.lead'],
-    ['#scanner .kicker', 'scanner.kicker'],
-    ['#scanner .section-head h2', 'scanner.title'],
-    ['#scanner .section-head p', 'scanner.lead'],
     ['#team .kicker', 'team.kicker'],
     ['#team .section-head h2', 'team.title'],
     ['#team .section-head p', 'team.lead'],
@@ -43,8 +40,6 @@ export function applyDomTranslations(root = document) {
   // Placeholders that live on inputs rather than data attributes.
   const map = [
     ['#catalog-search', 'catalog.searchPlaceholder'],
-    ['#barcode-manual', 'scanner.manualBarcode'],
-    ['#ocr-manual', 'scanner.manualNpn'],
   ];
   map.forEach(([sel, key]) => {
     const node = document.querySelector(sel);
