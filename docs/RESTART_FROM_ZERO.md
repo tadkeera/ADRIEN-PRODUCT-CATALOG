@@ -14,7 +14,8 @@
 | مجلد **products/pdfs** (كتابة عامة) | `1O3IYsSfO9QQ8gqMaH4fh0gyR3p18bdg8` |
 | جدول **Adrien Gagnon Yemen — Catalogue Data** (11 منتجاً جاهزاً) | `1Ns9A-gjYEsjetpQMhqKquc2piJCrar04hl5O48g93hs` |
 | ملف **Code.gs.txt** (الإصدار 4.4 — يقبل رابط مجلد أو معرّفاً) | `16CGMYB7Ekjb0F25XZH1FcUglh8e7wjk4` |
-| ملف **setup_addon.gs.txt** (اختياري، بديل عن استبدال الكود كله) | `19_WKtbryg2ygQ6vHo8_JOxI86JDbCUqv` |
+| ملف **setup_addon.gs.txt** (اختياري: بلوك `setupAll` وحده) | `19_WKtbryg2ygQ6vHo8_JOxI86JDbCUqv` |
+| ملف **patch_drive_folder.gs.txt** (اختياري: قبول رابط مجلد بدل معرّفه) | `1qjnEeOizPR_1ZIIEI1ybNPB0UoG1tv6u` |
 
 تم اختبار الكتابة في مجلد `images` فعلياً (رُفع ملف تجريبي ثم حُذف) — إذا كان الرفع من الموقع يفشل، فالسبب ليس المجلد.
 
