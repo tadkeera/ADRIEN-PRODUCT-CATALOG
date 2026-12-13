@@ -133,6 +133,20 @@ function scopeSwitch(rerender) {
   );
 }
 
+export function renderAnalyticsSection(container) {
+  container.append(el('div', { class: 'sec-head' },
+    el('div', {},
+      el('h2', { text: state.lang === 'ar' ? 'التحليلات' : 'Analytics' }),
+      el('p', { text: state.lang === 'ar'
+        ? 'مصدران صريحان: هذا الجهاز، أو السحابة (كل الأجهزة). لا تُخلط الأرقام أبداً.'
+        : 'Two explicit scopes: this device, or the cloud (all devices). Numbers are never mixed.' }),
+    ),
+  ));
+  const body = el('div', {});
+  container.append(body);
+  renderAnalyticsTab(body);
+}
+
 export function renderAnalyticsTab(container) {
   const rerender = () => { container.innerHTML = ''; renderAnalyticsTab(container); refreshIcons(container); };
   const events = localEvents();

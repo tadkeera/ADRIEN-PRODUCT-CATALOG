@@ -29,6 +29,22 @@ export const CONFIG = {
     productsCsv: '', // Google Sheets "Products" published CSV URL
     teamCsv: '',     // Google Sheets "Team_Contacts" published CSV URL
     gasApi: '',      // Google Apps Script Web App /exec URL
+    driveFolderId: '', // optional: target Drive folder for uploads (v2.0)
+  },
+
+  /* ---------------------------------------------------------------------
+     Website settings (section 6 of the admin portal).
+     These are safe, content-only strings — never evaluated as HTML.
+     --------------------------------------------------------------------- */
+  site: {
+    contactWhatsapp: '',   // general enquiries number, digits only
+    contactEmail: '',
+    notifyEmail: '',       // where the "new lead" notifications would go
+    announcementEn: '',
+    announcementAr: '',
+    announcementActive: false,
+    maintenanceMode: false,
+    pdfEnabled: true,
   },
 
   /* ---------------------------------------------------------------------
@@ -82,7 +98,7 @@ export const CONFIG = {
     cloudBatchSize: 25,
   },
 
-  version: '1.0.0',
+  version: '2.0.0',
 };
 
 /* ------------------------------------------------------------------------- */

@@ -12,7 +12,7 @@
        load, so a previously used device can scan without a connection.
    ========================================================================= */
 
-const VERSION = 'v2.1.0';  // v2.0 phase 1–3: no camera, manual NPN, product editor
+const VERSION = 'v2.3.0';  // v2.0 phase 4: admin shell, 7 sections, site shell
 const SHELL_CACHE = `ag-shell-${VERSION}`;
 const LIB_CACHE = `ag-libs-${VERSION}`;
 const RUNTIME_CACHE = `ag-runtime-${VERSION}`;
@@ -40,13 +40,19 @@ const SHELL_ASSETS = [
   './js/views/catalog.js',
   './js/views/verify.js',
   './js/views/team.js',
+  './js/views/site-shell.js',
   './js/views/i18n-dom.js',
-  './js/views/portal/portal.js',
   './js/views/portal/analytics-tab.js',
   './js/views/portal/qr.js',
   './js/views/portal/qr-tab.js',
-  './js/views/portal/settings-tab.js',
   './js/views/portal/product-editor.js',
+  './js/views/portal/admin-shell.js',
+  './js/views/portal/section-overview.js',
+  './js/views/portal/section-team.js',
+  './js/views/portal/section-images.js',
+  './js/views/portal/section-documents.js',
+  './js/views/portal/section-website.js',
+  './js/views/portal/section-cloud.js',
   './vendor/lucide.min.js',
   './vendor/chart.umd.js',
   './vendor/qrcode.min.js',

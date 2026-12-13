@@ -1,0 +1,171 @@
+/* =========================================================================
+   SECTION 7b — Cloud & data sources (absorbed from the old settings tab)
+   Endpoints, the server-side admin PIN, the sync state, and the destructive
+   reset. Kept as its own section so the "settings" tab can stay about the
+   website itself.
+   ========================================================================= */
+
+import { el, refreshIcons, fmtDateTime } from '../../core/utils.js';
+import { state } from '../../core/store.js';
+import { toast, field } from '../../core/ui.js';
+import { Settings, CONFIG } from '../../config.js';
+import { syncCloud, lastFetchedAt } from '../../data/store.js';
+import { queueSize } from '../../core/analytics.js';
+import { getAdminToken, setAdminToken, gasCall } from './product-editor.js';
+
+const L = () => state.lang === 'ar';
+const urlOk = (v) => {
+  if (!v) return true;
+  try { const u = new URL(v); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; }
+};
+
+async function probe(label, url, { csv = false } = {}) {
+  if (!url) return { label, ok: null, msg: L() ? 'غير مُهيَّأ' : 'not set' };
+  try {
+    const res = await fetch(url, { redirect: 'follow', cache: 'no-store' });
+    if (!res.ok) return { label, ok: false, msg: `HTTP ${res.status}` };
+    const text = await res.text();
+    if (csv && /^\s*</.test(text)) return { label, ok: false, msg: L() ? 'HTML وليس CSV — استخدم Publish to web' : 'HTML, not CSV — use Publish to web' };
+    if (csv) {
+      const rows = text.trim().split(/\r?\n/).length - 1;
+      return { label, ok: rows > 0, msg: rows > 0 ? `${rows} ${L() ? 'صفاً' : 'row(s)'}` : (L() ? 'رأس بلا صفوف' : 'header but no rows') };
+    }
+    return { label, ok: true, msg: 'reachable' };
+  } catch (err) {
+    return { label, ok: false, msg: String(err.message || err).slice(0, 60) };
+  }
+}
+
+export function renderCloud(container) {
+  const rerender = () => { container.innerHTML = ''; renderCloud(container); };
+  const cfg = Settings.all();
+
+  const inputs = {};
+  const srcField = (key, label, placeholder, hint) => {
+    const input = el('input', { type: 'url', name: key, dir: 'ltr', value: cfg.endpoints[key] || '', placeholder });
+    inputs[key] = input;
+    return field({ label, input, hint });
+  };
+
+  const baseUrl = el('input', { type: 'url', name: 'publicBaseUrl', dir: 'ltr', value: cfg.publicBaseUrl || '', placeholder: location.origin });
+  const tokenInput = el('input', { type: 'password', name: 'adminToken', dir: 'ltr', value: getAdminToken(), placeholder: '••••••', autocomplete: 'off', maxlength: '64' });
+  tokenInput.addEventListener('input', () => setAdminToken(tokenInput.value));
+
+  const probeBox = el('div', { class: 'probe-box', hidden: 'hidden' });
+
+  container.append(
+    el('div', { class: 'sec-head' },
+      el('div', {},
+        el('h2', { text: L() ? 'السحابة ومصادر البيانات' : 'Cloud & data sources' }),
+        el('p', { text: L()
+          ? 'اربط جداول Google Sheets ونقطة نهاية Apps Script. اتركها فارغة للعمل محلياً بالكامل.'
+          : 'Connect the Google Sheets CSVs and the Apps Script endpoint. Leave empty to run fully local.' }),
+      ),
+      el('span', { class: `sync-pill ${state.syncState}` },
+        el('i', { 'data-lucide': state.syncState === 'synced' ? 'cloud-check' : 'cloud-off' }),
+        el('span', { text: state.syncState })),
+    ),
+
+    el('div', { class: 'panel' },
+      el('h3', { class: 'sec-title-sm', text: L() ? 'نقاط النهاية' : 'Endpoints' }),
+      el('div', { class: 'form-grid' },
+        srcField('productsCsv', L() ? 'رابط CSV للمنتجات' : 'Products CSV URL', 'https://docs.google.com/spreadsheets/d/e/…/pub?gid=0&single=true&output=csv'),
+        srcField('teamCsv', L() ? 'رابط CSV لفريق الاتصال' : 'Team CSV URL', 'https://docs.google.com/spreadsheets/d/e/…/pub?gid=1&single=true&output=csv'),
+        srcField('gasApi', L() ? 'نقطة Apps Script (/exec)' : 'Apps Script endpoint (/exec)', 'https://script.google.com/macros/s/AKfy…/exec'),
+        srcField('driveFolderId', L() ? 'معرّف مجلد Google Drive (اختياري)' : 'Google Drive folder ID (optional)', '1AbC…', L()
+          ? 'حيث تُرفع الصور وملفات PDF. يُقرأ من Script Property إن تُرك فارغاً.'
+          : 'Where images and PDFs are uploaded. Falls back to a Script Property when empty.'),
+        field({ label: L() ? 'رابط الموقع العام (لأكواد QR)' : 'Public site URL (for QR)', input: baseUrl, full: true }),
+      ),
+      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:14px' },
+        el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => {
+          const values = Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value.trim()]));
+          if (!Object.values(values).every(urlOk) || !urlOk(baseUrl.value.trim())) {
+            toast(L() ? 'أحد الروابط غير صالح (http/https فقط).' : 'One of the URLs is invalid (http/https only).', { type: 'err' });
+            return;
+          }
+          Settings.save({ endpoints: values, publicBaseUrl: baseUrl.value.trim() });
+          toast(L() ? 'حُفظت الإعدادات.' : 'Settings saved.', { type: 'ok' });
+          rerender();
+        } }, el('i', { 'data-lucide': 'save' }), el('span', { text: L() ? 'حفظ' : 'Save' })),
+        el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: async () => {
+          toast(L() ? 'جارٍ المزامنة…' : 'Syncing…');
+          const res = await syncCloud();
+          toast(res.ok ? (L() ? 'تمت المزامنة.' : 'Synced.') : (L() ? `فشلت المزامنة: ${res.reason || 'غير مُهيَّأ'}` : `Sync failed: ${res.reason || 'not configured'}`),
+            { type: res.ok ? 'ok' : 'err' });
+          rerender();
+        } }, el('i', { 'data-lucide': 'refresh-cw' }), el('span', { text: L() ? 'مزامنة الآن' : 'Sync now' })),
+        el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: async () => {
+          probeBox.hidden = false;
+          probeBox.innerHTML = '';
+          probeBox.append(el('div', { class: 'ov-note', text: L() ? 'جارٍ الفحص…' : 'Probing…' }));
+          const results = [];
+          results.push(await probe(L() ? 'منتجات CSV' : 'Products CSV', inputs.productsCsv.value.trim(), { csv: true }));
+          results.push(await probe(L() ? 'فريق CSV' : 'Team CSV', inputs.teamCsv.value.trim(), { csv: true }));
+          const gas = inputs.gasApi.value.trim();
+          if (gas) {
+            try {
+              const r = await fetch(`${gas}${gas.includes('?') ? '&' : '?'}action=ping`, { redirect: 'follow' });
+              const d = await r.json().catch(() => ({}));
+              results.push({ label: 'Apps Script', ok: r.ok && d.ok !== false, msg: d.service || (r.ok ? 'reachable' : `HTTP ${r.status}`) });
+            } catch (err) {
+              results.push({ label: 'Apps Script', ok: false, msg: String(err.message || err).slice(0, 60) });
+            }
+            const auth = await gasCall('auth.check', {});
+            results.push({ label: 'Admin PIN', ok: auth.ok, msg: auth.ok ? (L() ? 'مقبول من الخادم' : 'accepted by server') : auth.reason });
+          } else {
+            results.push({ label: 'Apps Script', ok: null, msg: L() ? 'غير مُهيَّأ' : 'not set' });
+          }
+          probeBox.innerHTML = '';
+          results.forEach((r) => probeBox.append(el('div', { class: 'probe-row' },
+            el('i', { 'data-lucide': r.ok === null ? 'minus-circle' : r.ok ? 'check-circle' : 'x-circle',
+              class: r.ok === null ? 'muted' : r.ok ? 'ok' : 'err' }),
+            el('strong', { text: r.label }),
+            el('span', { text: r.msg }),
+          )));
+          refreshIcons(probeBox);
+        } }, el('i', { 'data-lucide': 'activity' }), el('span', { text: L() ? 'فحص الاتصال' : 'Test connection' })),
+      ),
+      probeBox,
+    ),
+
+    el('div', { class: 'panel' },
+      el('h3', { class: 'sec-title-sm', text: L() ? 'رمز الإدارة (جهة الخادم)' : 'Server-side admin PIN' }),
+      el('p', { class: 'p-sub', text: L()
+        ? 'يُرسل مع كل عملية حساسة ويقارنه الخادم بخصائص السكربت ADMIN_PIN. لا يُحفظ في المتصفح.'
+        : 'Sent with every privileged write and compared server-side against the ADMIN_PIN Script Property. Never persisted in the browser.' }),
+      el('div', { class: 'form-grid' }, field({ label: 'Admin PIN', input: tokenInput, full: true })),
+      el('div', { class: 'alert', style: 'margin-top:12px' },
+        el('i', { 'data-lucide': 'shield-alert' }),
+        el('div', { text: L()
+          ? 'رمز الدخول التجريبي 1948 في الواجهة ليس أماناً. الحماية الحقيقية هي رمز الخادم هذا.'
+          : 'The demo gate PIN 1948 in the UI is not security. The real protection is this server-side token.' })),
+    ),
+
+    el('div', { class: 'panel' },
+      el('h3', { class: 'sec-title-sm', text: L() ? 'حالة المزامنة' : 'Sync state' }),
+      el('table', { class: 'info-table' }, el('tbody', {},
+        el('tr', {}, el('th', { text: L() ? 'المصدر' : 'Data source' }), el('td', { text: state.dataSource })),
+        el('tr', {}, el('th', { text: L() ? 'الحالة' : 'State' }), el('td', { text: state.syncState })),
+        el('tr', {}, el('th', { text: L() ? 'آخر جلب' : 'Last fetch' }), el('td', { text: lastFetchedAt() ? fmtDateTime(lastFetchedAt()) : '—' })),
+        el('tr', {}, el('th', { text: L() ? 'أحداث بالانتظار' : 'Queued events' }), el('td', { text: String(queueSize()) })),
+        el('tr', {}, el('th', { text: L() ? 'المنتجات' : 'Products' }), el('td', { text: String(state.products.length) })),
+        el('tr', {}, el('th', { text: L() ? 'جهات الاتصال' : 'Contacts' }), el('td', { text: String(state.team.length) })),
+      )),
+    ),
+
+    el('div', { class: 'panel danger-zone' },
+      el('h3', { class: 'sec-title-sm', text: L() ? 'منطقة الخطر' : 'Danger zone' }),
+      el('p', { class: 'p-sub', text: L()
+        ? 'يمسح كل التعديلات المحلية على هذا الجهاز فقط (لا يمس الشيت).'
+        : 'Clears every local override on THIS device only (the Sheet is untouched).' }),
+      el('button', { class: 'btn pe-danger btn-sm', type: 'button', onclick: () => {
+        if (!confirm(L() ? 'مسح كل التخصيصات المحلية وإعادة التحميل؟' : 'Clear every local override and reload?')) return;
+        Settings.reset();
+        localStorage.removeItem(CONFIG.storage.cache);
+        location.reload();
+      } }, el('i', { 'data-lucide': 'rotate-ccw' }), el('span', { text: L() ? 'إعادة ضبط كاملة' : 'Full reset' })),
+    ),
+  );
+  refreshIcons(container);
+}

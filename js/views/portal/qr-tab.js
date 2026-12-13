@@ -10,6 +10,20 @@ import { activeTeam } from '../../data/helpers.js';
 
 let selection = { repId: '', area: '', spec: '' };
 
+export function renderQrSection(container) {
+  container.append(el('div', { class: 'sec-head' },
+    el('div', {},
+      el('h2', { text: state.lang === 'ar' ? 'مولّد QR' : 'QR generator' }),
+      el('p', { text: state.lang === 'ar'
+        ? 'الرمز يحمل معرّف مندوب ثابتاً — تغيير الرقم لا يُبطل الأكواد المطبوعة.'
+        : 'The code carries a stable representative ID — changing a number never invalidates printed codes.' }),
+    ),
+  ));
+  const body = el('div', {});
+  container.append(body);
+  renderQrTab(body);
+}
+
 export function renderQrTab(container) {
   const reps = activeTeam();
   if (!selection.repId && reps[0]) selection.repId = reps[0].repId;

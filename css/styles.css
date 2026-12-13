@@ -862,3 +862,245 @@ body:has(.verify-card-lg) .wa-fab { transition: opacity .2s var(--ease); }
   .portal-tabs { padding: 3px; }
   .portal-tabs button { padding: 7px 11px; font-size: 11.5px; }
 }
+
+/* =====================================================================
+   v2.0 PHASE 4 — ENTERPRISE ADMIN SHELL (in-app overlay, 7 sections)
+   ===================================================================== */
+body.portal-open { overflow: hidden; }
+#portal-root[hidden] { display: none; }
+
+.portal-legacy { min-height: 100vh; }
+.tab-group { display: none; }
+.portal-tabs { display: none; } /* legacy strip replaced by the sidebar */
+/* Compatibility shims so the sidebar reads like the old tab strip for tests
+   and for anyone who scripted the portal. */
+.adm-nav-item[data-section] { /* mapped below */ }
+.portal-bar-token {}
+
+.adm-shell {
+  display: grid; grid-template-columns: 252px 1fr;
+  height: 100vh; height: 100dvh; overflow: hidden;
+  background: var(--cream);
+}
+.adm-nav {
+  background: var(--forest); color: #DCEAE3;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 16px 12px; overflow-y: auto; min-height: 0;
+}
+.adm-nav-brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px; }
+.adm-nav-logo { width: 34px; height: 34px; border-radius: 10px; background: rgba(233,201,143,.16);
+  display: grid; place-items: center; color: #E9C98F; flex: none; }
+.adm-nav-logo svg { width: 17px; height: 17px; }
+.adm-nav-brand strong { display: block; color: var(--ivory); font-size: 13.5px; line-height: 1.2; }
+.adm-nav-brand span { display: block; font-size: 10.5px; color: #8FB3A6; margin-top: 2px; }
+.adm-nav-sep { font-size: 9.5px; letter-spacing: .14em; color: #7FA294; padding: 14px 10px 6px; font-weight: 800; }
+.adm-nav-item {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  background: transparent; border: 0; color: #C9DED5; text-align: start;
+  padding: 9px 11px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+}
+.adm-nav-item svg { width: 15px; height: 15px; opacity: .85; flex: none; }
+.adm-nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+.adm-nav-item[aria-current='page'] { background: rgba(233,201,143,.16); color: #fff; box-shadow: inset 2px 0 0 #E9C98F; }
+.adm-nav-item[aria-current='page'] svg { opacity: 1; color: #E9C98F; }
+.adm-nav-count { margin-inline-start: auto; font-size: 10px; background: rgba(255,255,255,.14);
+  padding: 1px 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+
+.adm-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.adm-topbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 11px 18px; background: var(--white); border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.adm-crumbs { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.adm-crumbs svg { width: 13px; height: 13px; }
+.adm-crumbs strong { color: var(--forest); font-size: 12.5px; }
+.adm-spacer { flex: 1; }
+.adm-token-wrap { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--border);
+  border-radius: 999px; padding: 3px 10px; background: var(--cream); }
+.adm-token-wrap svg { width: 13px; height: 13px; color: var(--forest); }
+.adm-token { border: 0; background: transparent; font-family: var(--font-en); font-size: 11.5px;
+  letter-spacing: .1em; width: 96px; outline: none; color: var(--slate); }
+.adm-icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--white); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.adm-icon-btn:hover { color: var(--forest); border-color: var(--forest-2); }
+.adm-icon-btn svg { width: 15px; height: 15px; }
+.adm-burger { display: none; }
+
+.adm-content { padding: 20px 22px 60px; overflow-y: auto; min-height: 0; flex: 1; }
+
+/* ---------------- section primitives ---------------- */
+.sec-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  flex-wrap: wrap; margin-bottom: 16px; }
+.sec-head h2 { font-size: 19px; margin: 0 0 4px; color: var(--charcoal); }
+.sec-head p { font-size: 12.5px; color: var(--muted); margin: 0; max-width: 70ch; }
+.sec-title-sm { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--forest); margin: 0 0 10px; }
+.adm-content .panel { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-l);
+  padding: 18px; margin-bottom: 14px; }
+.adm-content .panel h3 { font-size: 13px; }
+
+.sync-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+  padding: 5px 11px; border-radius: 999px; background: var(--cream); color: var(--muted);
+  border: 1px solid var(--border); white-space: nowrap; }
+.sync-pill svg { width: 13px; height: 13px; }
+.sync-pill.synced { background: rgba(12,84,67,.09); color: var(--forest); border-color: rgba(12,84,67,.2); }
+
+/* ---------------- overview ---------------- */
+.ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ov-stat { display: flex; gap: 11px; align-items: flex-start; background: var(--white);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 14px; }
+.ov-stat.warn { border-color: rgba(196,138,42,.32); background: #FFFDF7; }
+.ov-stat.ok { border-color: rgba(12,84,67,.2); }
+.ov-stat-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--cream);
+  display: grid; place-items: center; color: var(--forest); flex: none; }
+.ov-stat-icon svg { width: 16px; height: 16px; }
+.ov-stat-body { display: flex; flex-direction: column; min-width: 0; }
+.ov-stat-label { font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ov-stat-value { font-size: 22px; font-weight: 800; color: var(--forest); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ov-stat-sub { font-size: 10.5px; color: var(--muted); }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.ov-bars { display: grid; gap: 11px; }
+.ov-bar-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--slate); margin-bottom: 4px; }
+.ov-bar-head strong { font-variant-numeric: tabular-nums; color: var(--charcoal); }
+.ov-bar-track { height: 7px; border-radius: 999px; background: #EFEAD8; overflow: hidden; }
+.ov-bar-fill { height: 100%; border-radius: 999px; background: var(--forest); }
+.ov-bar-fill.warn { background: #C48A2A; }
+.ov-bar-fill.muted { background: #B9B2A0; }
+.ov-attention { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.ov-attention li { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; color: var(--slate);
+  padding: 9px 11px; background: #FBF8F0; border-radius: var(--radius-s); border: 1px solid var(--border); }
+.ov-attention li > i { width: 15px; height: 15px; flex: none; margin-top: 1px; color: #8A5D12; }
+.ov-attention li > span { flex: 1; }
+.ov-empty { font-size: 12.5px; color: var(--muted); margin: 0; }
+.ov-note { font-size: 11.5px; color: var(--muted); margin: 8px 0 0; }
+
+/* ---------------- images ---------------- */
+.img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+.img-card { margin: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+  background: #FBF8F0; display: flex; flex-direction: column; }
+.img-card-visual { position: relative; aspect-ratio: 1; background: var(--white); display: grid; place-items: center; overflow: hidden; }
+.img-card-visual img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+.img-card-mono { font-size: 26px; font-weight: 800; color: var(--border); letter-spacing: .04em; }
+.img-card-count { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; background: var(--forest);
+  color: var(--ivory); font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 7px; }
+.img-card figcaption { padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; }
+.img-card figcaption strong { font-size: 11.5px; color: var(--charcoal); line-height: 1.3; }
+.img-card-id { font-family: var(--font-en); font-size: 10px; color: var(--muted); }
+.img-card-actions { display: flex; gap: 5px; margin-top: 2px; flex-wrap: wrap; }
+
+/* ---------------- documents ---------------- */
+.doc-table td { vertical-align: middle; }
+.doc-sub { font-size: 10.5px; color: var(--muted); }
+.doc-link { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--forest); }
+.doc-link svg { width: 13px; height: 13px; }
+.doc-sources { display: flex; gap: 4px; flex-wrap: wrap; }
+.doc-sources a { font-size: 9.5px; background: var(--cream); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 8px; color: var(--forest); }
+.danger-zone { border-color: rgba(155,44,44,.3); background: #FFFBFB; }
+
+/* ---------------- probe ---------------- */
+.probe-box { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 6px; }
+.probe-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.probe-row strong { min-width: 120px; }
+.probe-row svg { width: 14px; height: 14px; flex: none; }
+.probe-row svg.ok { color: var(--ok, #0C5443); }
+.probe-row svg.err { color: var(--danger, #9B2C2C); }
+.probe-row svg.muted { color: var(--muted); }
+.pin-err { color: var(--danger); font-size: 12px; min-height: 18px; margin: 8px 0 0; }
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 900px) {
+  .adm-shell { grid-template-columns: 1fr; }
+  .adm-nav {
+    position: fixed; inset: 0 auto 0 0; width: 262px; z-index: 60;
+    transform: translateX(-100%); transition: transform .22s ease; box-shadow: var(--shadow);
+  }
+  [dir='rtl'] .adm-nav { inset: 0 0 0 auto; transform: translateX(100%); }
+  .adm-shell.nav-open .adm-nav { transform: none; }
+  .adm-burger { display: grid; }
+  .adm-content { padding: 15px 14px 70px; }
+  .adm-token { width: 74px; }
+  .ov-stats { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+  .img-grid { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); }
+}
+@media (max-width: 480px) {
+  .sec-head h2 { font-size: 16px; }
+  .adm-topbar { padding: 9px 12px; gap: 8px; }
+  .adm-crumbs { display: none; }
+  .ov-stat-value { font-size: 19px; }
+}
+
+/* The portal is an overlay INSIDE the site (owner decision), but it must own the
+   viewport while open — the marketing page stays mounted underneath and the
+   scroll position is restored on close. */
+#portal-root:not([hidden]) {
+  position: fixed; inset: 0; z-index: 300; overflow: hidden; background: var(--cream);
+}
+
+/* The portal is a fixed overlay (z-index 300), so any dialog the portal opens —
+   the Phase 3 product editor, confirms, the image picker — must be layered
+   ABOVE it or its own backdrop swallows the clicks. On phones the portal also
+   fills the viewport, hence the extra offset so the sheet still clears the
+   top bar. */
+#portal-root .modal-backdrop,
+body:has(#portal-root:not([hidden])) > .modal-backdrop,
+body:has(#portal-root:not([hidden])) > .tap-modal,
+body:has(#portal-root:not([hidden])) > .toast-stack {
+  z-index: 400;
+}
+
+/* ------------------------------------------------------------------ */
+/* Site shell — announcement bar, maintenance lock                     */
+/* ------------------------------------------------------------------ */
+
+.site-announcement {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 9px 16px; font-size: 12.5px; font-weight: 600; text-align: center;
+  background: linear-gradient(90deg, var(--forest), #0F6A55 60%, var(--forest));
+  color: var(--ivory); border-bottom: 1px solid rgba(233, 201, 143, .35);
+}
+.site-announcement svg { width: 15px; height: 15px; color: #E9C98F; flex: none; }
+
+body.is-maintenance > *:not(#maintenance-screen):not(.toast-stack):not(#portal-root):not(.modal-backdrop) {
+  display: none !important;
+}
+
+.maintenance-screen {
+  position: fixed; inset: 0; z-index: 220; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(circle at 50% 20%, #0E5A47, var(--forest) 70%); color: var(--ivory);
+}
+.maintenance-card {
+  width: min(460px, 100%); text-align: center; background: rgba(250, 247, 238, .06);
+  border: 1px solid rgba(233, 201, 143, .28); border-radius: var(--radius-l);
+  padding: 30px 24px; backdrop-filter: blur(6px);
+}
+.maintenance-badge {
+  width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(233, 201, 143, .14); color: #E9C98F;
+}
+.maintenance-badge svg { width: 24px; height: 24px; }
+.maintenance-card h2 { font-size: 21px; margin: 0 0 8px; color: var(--ivory); }
+.maintenance-note { font-size: 13px; line-height: 1.8; color: rgba(250, 247, 238, .82); margin: 0 0 18px; }
+.maintenance-actions { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
+.maintenance-actions .btn-outline { color: var(--ivory); border-color: rgba(250, 247, 238, .38); background: transparent; }
+.maintenance-actions .btn-outline:hover { background: rgba(250, 247, 238, .12); }
+.maintenance-actions .btn-ghost-light { color: rgba(250, 247, 238, .78); }
+
+/* Selects inside the shared form grid get the same box as text inputs. */
+.pe-select-wrap select { width: 100%; }
+
+/* Admin topbar language switch — the page header is hidden behind the portal. */
+.adm-lang { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--white); }
+.adm-lang-btn {
+  border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 800;
+  padding: 5px 11px; color: var(--muted); transition: all .16s var(--ease);
+}
+.adm-lang-btn[aria-pressed='true'] { background: var(--forest); color: var(--ivory); }
+@media (max-width: 720px) {
+  .adm-lang { order: -1; }
+  /* Keep the PIN reachable on a phone — it is the only way to reach the Sheet. */
+  .adm-token-wrap { max-width: 132px; }
+  .adm-token { width: 100%; }
+}

@@ -12,7 +12,8 @@ import { loadLocalData, syncCloud, productById, productByNpn, resolveRep } from 
 import { bindCatalog, renderCatalog } from './views/catalog.js';
 import { bindVerify } from './views/verify.js';
 import { renderTeam } from './views/team.js';
-import { bindPortal, openPortal } from './views/portal/portal.js';
+import { bindPortal, openPortal } from './views/portal/admin-shell.js';
+import { applySiteShell } from './views/site-shell.js';
 import { track, EVENT_TYPES, flushQueue, queueSize } from './core/analytics.js';
 import { openWhatsapp, target } from './modules/whatsapp.js';
 import { toast, scrollToId } from './core/ui.js';
@@ -29,6 +30,7 @@ function applyLanguage() {
   renderTeam();
   renderCatalog(document.getElementById('catalog'));
   window.dispatchEvent(new CustomEvent('lang:changed'));
+  applySiteShell();
   refreshIcons(document);
 }
 
@@ -275,6 +277,7 @@ async function boot() {
   bindConnection();
   applyRouteContext();
   renderTeam();
+  applySiteShell();          // announcement bar + maintenance lock, from Settings
   refreshIcons(document);
 
   registerServiceWorker();

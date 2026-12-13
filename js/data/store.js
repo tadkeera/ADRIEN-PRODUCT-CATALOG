@@ -302,6 +302,28 @@ export function saveTeamOverride(member) {
   list.push({ ...member, updatedAt: new Date().toISOString(), _source: 'local-edit' });
   c.teamOverrides = list;
   writeLS(CACHE_KEY(), c);
+  loadLocalData();
+  emit();
+}
+
+/** Hide a contact on this device (same non-destructive pattern as products). */
+export function deleteTeamOverride(repId) {
+  const c = cache();
+  const list = Array.isArray(c.deletedProducts) ? c.deletedProducts : [];
+  if (!list.includes(repId)) list.push(repId);
+  c.deletedProducts = list;
+  c.teamOverrides = Array.isArray(c.teamOverrides) ? c.teamOverrides.filter((m) => m.repId !== repId) : [];
+  writeLS(CACHE_KEY(), c);
+  loadLocalData();
+  emit();
+}
+
+export function restoreTeamOverride(repId) {
+  const c = cache();
+  c.deletedProducts = Array.isArray(c.deletedProducts) ? c.deletedProducts.filter((x) => x !== repId) : [];
+  writeLS(CACHE_KEY(), c);
+  loadLocalData();
+  emit();
 }
 
 function saveCloudSnapshot(products, team) {
