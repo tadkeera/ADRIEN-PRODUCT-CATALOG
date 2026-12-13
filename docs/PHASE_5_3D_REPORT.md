@@ -118,3 +118,12 @@
 | معاينة نسيج الملصق على الجهاز | تحققت في Chromium عبر SwiftShader؛ لم تُراجَع على جهاز المالك |
 | بيانات GO JOINTS (تركيب/NPN/جرعة) | لا تزال «مطلوب توثيق» — لم تُختلَق |
 | نشر Vercel | بانتظار رمز GitHub (انظر قسم النشر) |
+
+## 7 · صور التحقق (مولّدة من التشغيل الفعلي)
+
+| الملف | ماذا يثبت |
+|---|---|
+| `docs/screenshots/knee-hotspots.jpg` | النقاط الخمس على الركبة في مواضعها التشريحية (من `render-preview.py`) |
+| `docs/screenshots/studio-energex.png` | تبويب Energex في Chromium: ملصق مقروء + 3 نقاط + شريط أدوات |
+| `docs/screenshots/studio-arabic.png` | واجهة عربية RTL مع بطاقة نقطة مفتوحة على «سجل موثّق» |
+| `docs/screenshots/studio-calibrate.png` | وضع `?calibrate=true` مع لوحة المعايرة وتصدير JSON |
