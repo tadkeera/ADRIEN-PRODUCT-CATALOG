@@ -1,0 +1,9 @@
+# Never publish server code, internal docs, tooling or anything a user uploaded.
+Code.gs
+Code.gs.txt
+docs/
+tools/
+uploads/
+*.md
+.git/
+.env*
