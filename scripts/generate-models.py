@@ -50,7 +50,7 @@ TENDON = "#E8D3A9"
 SYNOVIUM = "#BFE3EC"
 
 
-def paint(mesh, colour, alpha=255, metallic=0.0, roughness=0.62):
+def paint(mesh, colour, alpha=255, metallic=0.0, roughness=0.85):
     """Vertex colours alone are ignored by most glTF viewers, and the exporter
     does not write COLOR_0 — so every part also needs a real PBR material."""
     mesh.visual = trimesh.visual.ColorVisuals(
@@ -70,6 +70,30 @@ def paint(mesh, colour, alpha=255, metallic=0.0, roughness=0.62):
 
 def hex_colour(colour):
     return colour.lstrip("#").lower()
+
+
+def shade(mesh, colour, alpha=255, roughness=0.85):
+    """Colour a part with a *baked texture* instead of a flat base colour.
+
+    The studio environment map in model-viewer turns a plain white/ivory
+    material into a blown-out white cylinder, while the label keeps its
+    contrast — the bottle reads as empty. Baking the colour into a small
+    texture keeps the render stable under any lighting, and costs ~2 KB.
+    """
+    rgb = rgba(colour, alpha)[:3]
+    canvas = Image.new("RGB", (16, 16), tuple(rgb))
+    mesh.visual = trimesh.visual.TextureVisuals(
+        uv=np.zeros((len(mesh.vertices), 2)),
+        material=trimesh.visual.material.PBRMaterial(
+            name=f"m_{hex_colour(colour)}",
+            baseColorTexture=canvas,
+            baseColorFactor=[1.0, 1.0, 1.0, 1.0],
+            metallicFactor=0.0,
+            roughnessFactor=roughness,
+            doubleSided=False,
+        ),
+    )
+    return mesh
 
 
 # --------------------------------------------------------------------------
@@ -267,11 +291,11 @@ def build_bottle(height, radius, label_image, label_start=0.20, label_end=0.66,
     body.fix_normals()
 
     cap = build_cap(height, radius)
-    cap = paint(cap, cap_colour)
+    cap = shade(cap, cap_colour)
 
     # --- cylindrical label: a slightly larger open-ended shell ----------
     label_h = height * (label_end - label_start)
-    label = trimesh.creation.cylinder(radius=radius * 1.012, height=label_h, sections=96, cap=False)
+    label = trimesh.creation.cylinder(radius=radius * 1.055, height=label_h, sections=128, cap=False)
     label.apply_translation([0, 0, height * (label_start + label_end) / 2])
 
     # UVs: u wraps once around the circumference, v maps the label height.
@@ -294,13 +318,16 @@ def build_bottle(height, radius, label_image, label_start=0.20, label_end=0.66,
     uv[np.isclose(u, 0.0, atol=1e-6)] = [1.0, 0.0]
 
     # Body keeps a plain material; the label shell carries the artwork.
-    body = paint(body, glass_colour)
+    body = shade(body, glass_colour)
 
     image = Image.open(label_image).convert("RGB")
+    # Flat, non-metallic label: a glossy label picks up the studio environment
+    # map and turns the artwork into a white glare under model-viewer's IBL.
     material = trimesh.visual.material.PBRMaterial(
+        name="label",
         baseColorTexture=image,
-        metallicFactor=0.05,
-        roughnessFactor=0.55,
+        metallicFactor=0.0,
+        roughnessFactor=0.96,
         doubleSided=False,
     )
     label.visual = trimesh.visual.TextureVisuals(uv=uv, material=material)

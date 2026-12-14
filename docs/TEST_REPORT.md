@@ -223,6 +223,10 @@ PASS 20. browser: QR keeps rep+tab, AR fallback, hotspot cards, tab switching,
          Arabic RTL and no horizontal scroll at 390px
 ```
 
+**إعادة تشغيل كامل الحزمة بعد تعديلات النماذج** (2026-12-14):
+`test_phase1v2` 23/23 · `test_phase3v2` 28/28 · `test_phase4v2` 33/33 ·
+`test_phase5` 19/19 · `test_phase5_3d` 20/20 — بلا أي تراجع.
+
 الاختبار 19–20 يعمل في Chromium حقيقي (Playwright + SwiftShader) وليس بتفتيش نصّي. القيم
 المقاسة: `model-viewer.loaded === true`، عدد النقاط 3 للتبويب النشط و5 للركبة بعد التبديل
 (أي أن نقاط التبويب السابق تُزال فعلياً)، بطاقة النقطة تأخذ الصنف `is-filled`،

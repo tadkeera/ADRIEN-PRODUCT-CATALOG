@@ -273,6 +273,7 @@ async function showTab(key, { pushUrl = false, fromUrl = false } = {}) {
 
   renderHotspots(model.file);
   closeCard();
+  setTimeout(() => { try { viewer.dismissPoster(); } catch { /* ignore */ } }, 60);
 
   if (pushUrl) {
     const url = new URL(location.href);
@@ -511,6 +512,20 @@ export async function initStudio() {
   // AR support is only known once the element has upgraded and the scene is
   // parsed, so probe after the first load event (and once more, defensively).
   viewer.addEventListener('load', () => setTimeout(probeAr, 60), { once: true });
+
+  // reveal="manual": we dismiss the poster ourselves. model-viewer's auto mode
+  // leaves the element transparent (opacity 0) when it finishes loading while
+  // the studio section is still off-screen — which is exactly the case for a
+  // deep link such as ?tab=knee#studio on a phone.
+  const reveal = () => { try { viewer.dismissPoster(); } catch { /* not ready */ } };
+  viewer.addEventListener('load', () => setTimeout(reveal, 40));
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) reveal();
+    }, { threshold: 0.15 }).observe(viewer);
+  } else {
+    setTimeout(reveal, 800);
+  }
   setTimeout(probeAr, 2500);
 
   const fromUrl = new URLSearchParams(location.search).get('tab');

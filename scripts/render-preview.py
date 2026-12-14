@@ -129,9 +129,19 @@ def render(model, out_name, hotspots=None):
     def opacity(part):
         return colour_of(part)[1]
 
-    ordered_parts = sorted(parts, key=lambda p: opacity(p) < 0.99)
-    faces, colours, depths, alphas = [], [], [], []
+    def faces_total(part):
+        return len(getattr(part, "faces", []))
+
+    # Largest solids first, then translucent shells last, so a 16×16 tinted
+    # body never paints over the real label artwork.
+    def is_artwork(part):
+        mat = getattr(part.visual, "material", None)
+        return getattr(mat, "name", "") == "label"
+
+    # Solids first, the label shell next (it wraps the body), translucency last.
+    ordered_parts = sorted(parts, key=lambda p: (opacity(p) < 0.99, is_artwork(p), -faces_total(p)))
     for part in ordered_parts:
+        draw = ImageDraw.Draw(img, "RGBA")
         mat = getattr(part.visual, "material", None)
         base, alpha = colour_of(part)
         tex = None
@@ -140,19 +150,24 @@ def render(model, out_name, hotspots=None):
             tex = getattr(mat.baseColorTexture, "_im", None) or getattr(mat.baseColorTexture, "image", None)
             if not isinstance(tex, Image.Image):
                 tex = Image.Image()._new(tex) if tex is not None else None
+            if tex is not None and max(tex.size) <= 32:
+                px = np.asarray(tex.convert("RGB"), dtype=float) / 255.0
+                base = tuple(px[0, 0])
+                tex = None
         if tex is not None:
             base = (1.0, 1.0, 1.0)
             alpha = 1.0
+
         uv = getattr(part.visual, "uv", None)
         pts2d, z = project(part.vertices, eye, right, up, forward, depth)
         shade = np.clip(part.face_normals @ light, 0, 1) * 0.65 + 0.42
         tri_depth = z[part.faces].mean(axis=1)
         order = np.argsort(tri_depth)[::-1]
 
-        per_face_colour = None
+        # Each part is composited immediately in back-to-front order, so a
+        # textured label always ends up on top of the body it wraps.
         if tex is not None and uv is not None:
             tex_rgb = tex.convert("RGB")
-            # painter-sort the label's own triangles, then warp each one
             for i in order:
                 tri_xy = [tuple(pts2d[j]) for j in part.faces[i]]
                 tri_uv = [tuple(uv[j]) for j in part.faces[i]]
@@ -161,16 +176,8 @@ def render(model, out_name, hotspots=None):
 
         for i in order:
             f = part.faces[i]
-            colour = per_face_colour[i] if per_face_colour is not None else base
-            fill = tuple(int(255 * np.clip(c * shade[i], 0, 1)) for c in colour)
-            faces.append([tuple(pts2d[j]) for j in f])
-            colours.append(fill)
-            depths.append(tri_depth[i])
-            alphas.append(alpha)
-
-    order = np.argsort(depths)[::-1]
-    for idx in order:
-        draw.polygon(faces[idx], fill=colours[idx] + (int(255 * alphas[idx]),))
+            fill = tuple(int(255 * np.clip(c * shade[i], 0, 1)) for c in base)
+            draw.polygon([tuple(pts2d[j]) for j in f], fill=fill + (int(255 * alpha),))
 
     if hotspots:
         img = img.filter(ImageFilter.SMOOTH)
@@ -186,17 +193,18 @@ def render(model, out_name, hotspots=None):
 
     out = os.path.join(MODELS, out_name)
     img.save(out, quality=88, optimize=True)
-    print(f"  {out_name}  {os.path.getsize(out) / 1024:.0f} KB  ({len(faces)} faces)")
+    print(f"  {out_name}  {os.path.getsize(out) / 1024:.0f} KB  ({sum(len(p.faces) for p in parts)} faces)")
 
 
 def main():
+    """The knee needs no texture warping, so this renders its poster and the
+    calibration proof. Bottle posters are captured from the real WebGL render
+    (scripts/capture-posters.py) because the painted label needs perspective-
+    correct texture mapping that this simple rasteriser does not do."""
     with open(os.path.join(MODELS, "hotspots.json"), encoding="utf-8") as fh:
         data = json.load(fh)
-    for model, out_name in TARGETS.items():
-        render(model, out_name, data["models"].get(model))
-    # A calibration proof sheet with the markers drawn on.
-    for model in ("knee-joint", "gojoint-bottle", "energex-bottle"):
-        render(model, f"{model}-hotspots.jpg", data["models"].get(model))
+    render("knee-joint", TARGETS["knee-joint"], data["models"].get("knee-joint"))
+    render("knee-joint", "knee-joint-hotspots.jpg", data["models"].get("knee-joint"))
 
 
 if __name__ == "__main__":

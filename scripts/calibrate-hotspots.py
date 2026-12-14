@@ -72,13 +72,14 @@ def node_matrix(node):
 
 
 def material_key(mat):
-    """Stable short key per material: the dominant base colour, else 'texture'."""
+    """Stable key per material: 'tex:<name>' for textured parts (the label shell
+    is named "label" by generate-models.py), otherwise the base colour."""
     if mat is None:
         return "default"
     pbr = getattr(mat, "pbrMetallicRoughness", None)
     if pbr is not None:
         if getattr(pbr, "baseColorTexture", None) is not None:
-            return "texture"
+            return f"tex:{getattr(mat, 'name', None) or 'unnamed'}"
         factor = getattr(pbr, "baseColorFactor", None)
         if factor:
             rgb = [int(round(c * 255)) for c in factor[:3]]
@@ -259,11 +260,13 @@ def calibrate_bottle(file_name):
     and then validated with a ray cast, so the three points are guaranteed to
     be spread vertically and to sit on the artwork itself."""
     parts = load_parts(os.path.join(MODELS, f"{file_name}.glb"))
-    label = parts.get("texture")
-    if label is None:
-        raise SystemExit(f"{file_name}: label material not found")
-    label_mesh = label["mesh"]
-    blockers = [p["mesh"] for k, p in parts.items() if k != "texture"]
+    label_key = next((k for k in parts if k == "tex:label"), None)
+    if label_key is None:
+        label_key = next((k for k in parts if k.startswith("tex:")), None)
+    if label_key is None:
+        raise SystemExit(f"{file_name}: label material not found (keys: {list(parts)})")
+    label_mesh = parts[label_key]["mesh"]
+    blockers = [p["mesh"] for k, p in parts.items() if k != label_key]
 
     lo, hi = label_mesh.bounds
     radius = float(np.max(np.abs(label_mesh.vertices[:, [0, 2]])))

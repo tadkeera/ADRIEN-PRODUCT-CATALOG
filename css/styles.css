@@ -1180,7 +1180,13 @@ body.is-maintenance > *:not(#maintenance-screen):not(.toast-stack):not(#portal-r
   box-shadow: var(--shadow);
   min-height: 460px;
 }
-.studio-viewer { width: 100%; height: clamp(360px, 52vh, 560px); display: block; background: transparent; --poster-color: transparent; }
+.studio-viewer {
+  width: 100%; height: clamp(360px, 52vh, 560px); display: block;
+  background: transparent; --poster-color: transparent;
+  /* The 3D scene is always LTR: model-viewer's renderer and hotspot maths are
+     direction-agnostic, and inheriting RTL mirrors the WebGL canvas. */
+  direction: ltr;
+}
 .studio-viewer:fullscreen { height: 100vh; }
 
 /* hotspots ---------------------------------------------------------------- */
@@ -1226,9 +1232,16 @@ body.is-maintenance > *:not(#maintenance-screen):not(.toast-stack):not(#portal-r
 
 /* progress + toolbar ------------------------------------------------------ */
 .studio-viewer {
+  /* model-viewer paints an empty progress-bar overlay until 'progress' fires;
+     left unstyled it is an opaque white sheet over the canvas. */
   --progress-bar-color: var(--terracotta);
-  --progress-bar-height: 4px;
+  --progress-bar-height: 3px;
   --progress-mask: linear-gradient(90deg, #FFFFFF, #EDEAE0);
+}
+
+/* After a language switch model-viewer keeps its progress overlay mounted; keep
+   the loading sheet transparent so it never covers the rendered model. */
+.studio-viewer::part(default-progress-bar) { background-color: transparent; }
 }
 .studio-toolbar {
   position: absolute; inset-inline-start: 14px; bottom: 14px;
@@ -1346,7 +1359,7 @@ body.studio-calibrating .studio-side { display: none; }
   .studio-toolbar { inset-inline: 10px; bottom: 10px; }
   .studio-tool span { display: none; }
   .studio-tool { padding: 9px; }
-  .studio-ar-btn { inset-inline-end: 10px; bottom: 10px; font-size: 12px; padding: 11px 14px; }
+  .studio-ar-btn { inset-inline-end: 10px; bottom: 62px; font-size: 12px; padding: 11px 14px; z-index: 3; }
   .studio-ar-note { bottom: 64px; }
 }
 
